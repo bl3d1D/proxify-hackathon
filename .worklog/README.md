@@ -184,7 +184,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Next stays off until the current stack has a skill. Angular and Python are not offered as starting choices. This product is built with that stack, so it is not a neutral suggestion. Search can still find those skills.
 - **Why:** The user asked for both. The trade-off is that a person who does use Angular or Python types the name instead of tapping a shortcut.
 - **Agent's role:** The user asked for this. The agent made it.
-- **Commits:** filled in after this commit
+- **Commits:** 1569c31
 - **Looking back:** Too early to revisit.
 
 ## Anything else
