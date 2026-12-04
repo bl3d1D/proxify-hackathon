@@ -71,10 +71,10 @@ export class AccountPage {
       this.session.adopt(
         result,
         registering
-          ? 'Account created. This profile is saved to it.'
-          : 'Signed in. This is the profile saved for your account.',
+          ? 'Account created. Start with the stack you use now.'
+          : 'Signed in. Continue from your goal.',
       );
-      await this.router.navigateByUrl('/profile');
+      await this.router.navigateByUrl('/goal');
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {

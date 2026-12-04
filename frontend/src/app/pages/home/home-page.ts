@@ -20,7 +20,7 @@ export class HomePage {
 
   constructor() {
     if (this.auth.token()) {
-      void this.router.navigateByUrl('/profile');
+      void this.router.navigateByUrl('/goal');
     }
   }
 }

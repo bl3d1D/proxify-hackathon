@@ -64,7 +64,7 @@ export class SessionService {
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.logout();
-        this.banner.set('Sign in again to open your profile.');
+        this.banner.set('Sign in again to open your goal.');
         await this.router.navigateByUrl('/');
         return;
       }

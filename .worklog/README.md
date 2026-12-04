@@ -163,6 +163,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** 784469e
 - **Looking back:** Too early to revisit.
 
+### D11. Start on the goal, in two steps
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** After sign-in the first page was the profile, and the goal was a separate form. The profile link sat beside the goal even though those skills are the start of the goal.
+- **Options considered:** keep the profile page and only change where sign-in lands; fold the current stack into the goal as the first step.
+- **Choice:** The goal is the first page. The sidebar has no profile link. Two steps: the stack you use now, then the stack you want to learn and any skills you might want. Both are saved together at the end. The account still stores the current stack on the profile, because the gap reads it from there.
+- **Why:** The user said the profile link does not make sense, and asked for the current stack and the goal as steps with one save. The trade-off is that name and hours stay on Settings, and there is no separate page for skills.
+- **Agent's role:** The user asked for this flow. The agent built it.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. A goal and its gap belong to that profile. Paths and the agent are later slices. Progress will attach to this account when that slice exists.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page: the current stack is stored on that profile, and the stack to learn is the goal. Paths and the agent are later slices. Progress will attach to this account when that slice exists.

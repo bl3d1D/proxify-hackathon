@@ -1,105 +1,226 @@
 <header class="intro">
   <h1>Where you are going</h1>
   <p>
-    Choose a role, a project, or a new stack. The gap uses only parent links in the catalog.
-    A parent is a prerequisite. A sibling is not.
+    Two steps. First the stack you use now. Then the stack you want to learn, and any skills you
+    might want along the way. Save at the end.
   </p>
 </header>
 
-<app-card>
-  <form class="form" (submit)="$event.preventDefault(); save()">
-    <div class="kinds" role="group" aria-label="Goal kind">
-      <app-button variant="chip" (click)="setKind('role')">
-        {{ kind() === 'role' ? 'Role · chosen' : 'Role' }}
-      </app-button>
-      <app-button variant="chip" (click)="setKind('project')">
-        {{ kind() === 'project' ? 'Project · chosen' : 'Project' }}
-      </app-button>
-      <app-button variant="chip" (click)="setKind('stack')">
-        {{ kind() === 'stack' ? 'New stack · chosen' : 'New stack' }}
-      </app-button>
+<app-steps
+  [labels]="stepLabels"
+  [current]="step()"
+  [furthest]="furthest()"
+  (chosen)="goTo($event)"
+/>
+
+@if (notice(); as message) {
+  <app-notice tone="ok">{{ message }}</app-notice>
+}
+
+@if (step() === 0) {
+  <app-card>
+    <h2>The stack you use now</h2>
+    <p class="hint">
+      Add the skills you would use on a project this month. A parent name means the catalog nests
+      that skill under another one.
+    </p>
+    <div class="chips">
+      @for (preset of presets(); track preset.id) {
+        <app-button variant="chip" [title]="preset.description" (click)="addHeldPreset(preset)">
+          {{ preset.name }}
+        </app-button>
+      }
     </div>
     <app-field
-      label="Title"
-      [maxlength]="120"
-      placeholder="Move to Angular"
-      [value]="title()"
-      (changed)="title.set($event); error.set(null)"
-    />
-    <app-field
-      label="Description"
-      [maxlength]="500"
-      placeholder="Optional. What this goal is for."
-      [value]="description()"
-      (changed)="description.set($event)"
-    />
-
-    <h2>{{ kind() === 'stack' ? 'The stack' : 'Skills this goal needs' }}</h2>
-    <app-field
       label="Search the catalog"
-      placeholder="Angular, FastAPI, SQL…"
-      [value]="query()"
-      (changed)="query.set($event)"
+      placeholder="React.js, FastAPI, SQL…"
+      [value]="heldQuery()"
+      (changed)="heldQuery.set($event)"
     />
     <ul class="results">
-      @for (skill of searchResults(); track skill.id) {
-        <li>
-          <app-button variant="quiet" [block]="true" (click)="addCatalogSkill(skill)">
+      @for (skill of heldResults(); track skill.id) {
+        <li class="result">
+          <span>
             {{ skill.name }}
+            @if (parentName(skill.id); as parent) {
+              <span class="parent">under {{ parent }}</span>
+            }
+          </span>
+          <app-button variant="text" [disabled]="heldAlready(skill.id)" (click)="addHeld(skill)">
+            {{ heldAlready(skill.id) ? 'Added' : 'Add' }}
           </app-button>
         </li>
       }
     </ul>
-    @if (kind() !== 'stack') {
-      <div class="custom">
-        <app-field
-          label="Skill that is not in the catalog"
-          [grow]="true"
-          [maxlength]="200"
-          [value]="customName()"
-          (changed)="customName.set($event)"
-        />
-        <app-button class="self-end" variant="ink" (click)="addCustom()">Add</app-button>
-      </div>
-    }
+    <div class="custom">
+      <app-field
+        label="A skill the catalog does not list"
+        [grow]="true"
+        [maxlength]="200"
+        [value]="customHeld()"
+        (changed)="customHeld.set($event)"
+      />
+      <app-button class="self-end" variant="ink" (click)="addCustomHeld()">Add</app-button>
+    </div>
     <ul class="targets">
-      @for (target of targets(); track $index) {
+      @for (draft of held(); track $index) {
         <li>
-          <span>{{ target.name }}</span>
+          <div>
+            <p class="name">{{ draft.label }}</p>
+            @if (parentName(draft.skillId); as parent) {
+              <p class="parent">{{ parent }}</p>
+            }
+          </div>
           <label>
-            Required level
+            Level
+            <select [value]="draft.proficiency" (change)="setHeldLevel($index, $any($event.target).value)">
+              @for (level of proficiencies; track level) {
+                <option [value]="level">{{ level }}</option>
+              }
+            </select>
+          </label>
+          <app-button variant="danger" (click)="removeHeld($index)">Remove</app-button>
+        </li>
+      } @empty {
+        <li class="empty">No skills yet. Add the ones you use, or continue if you are starting from zero.</li>
+      }
+    </ul>
+    <div class="actions">
+      <app-button variant="primary" (click)="next()">Next</app-button>
+    </div>
+  </app-card>
+} @else {
+  <app-card>
+    <h2>The stack you want to learn</h2>
+    <p class="hint">Pick a known stack, or search and add the skills that stack should include.</p>
+    <div class="chips">
+      @for (preset of presets(); track preset.id) {
+        <app-button variant="chip" [title]="preset.description" (click)="useStackPreset(preset)">
+          {{ stackPresetId() === preset.id ? preset.name + ' · chosen' : preset.name }}
+        </app-button>
+      }
+    </div>
+    <app-field
+      label="Search the catalog"
+      placeholder="Angular, FastAPI, SQL…"
+      [value]="goalQuery()"
+      (changed)="goalQuery.set($event)"
+    />
+    <ul class="results">
+      @for (skill of goalResults(); track skill.id) {
+        <li class="result">
+          <span>
+            {{ skill.name }}
+            @if (parentName(skill.id); as parent) {
+              <span class="parent">under {{ parent }}</span>
+            }
+          </span>
+          <span class="result-actions">
+            <app-button variant="text" [disabled]="inStack(skill.id)" (click)="addToStack(skill)">
+              {{ inStack(skill.id) ? 'In the stack' : 'Add to the stack' }}
+            </app-button>
+            <app-button
+              variant="text"
+              [disabled]="inExtra(skill.id) || inStack(skill.id)"
+              (click)="addExtra(skill)"
+            >
+              {{ inExtra(skill.id) ? 'Added' : 'Might want' }}
+            </app-button>
+          </span>
+        </li>
+      }
+    </ul>
+    <ul class="targets">
+      @for (target of stackTargets(); track $index) {
+        <li>
+          <div>
+            <p class="name">{{ target.name }}</p>
+            @if (parentName(target.skillId); as parent) {
+              <p class="parent">{{ parent }}</p>
+            }
+          </div>
+          <label>
+            Level you want
             <select
               [value]="target.required"
-              (change)="setRequired($index, $any($event.target).value)"
+              (change)="setRequired('stack', $index, $any($event.target).value)"
             >
               @for (level of proficiencies; track level) {
                 <option [value]="level">{{ level }}</option>
               }
             </select>
           </label>
-          <app-button variant="danger" (click)="removeTarget($index)">Remove</app-button>
+          <app-button variant="danger" (click)="removeStack($index)">Remove</app-button>
         </li>
       } @empty {
-        <li class="empty">
-          {{ kind() === 'stack' ? 'Pick one catalog skill.' : 'Pick at least one skill.' }}
-        </li>
+        <li class="empty">Pick the stack you want to learn.</li>
       }
     </ul>
-    <app-button type="submit" variant="primary" [disabled]="!canSave()">
-      {{ busy() ? 'Working…' : 'Save and find the gap' }}
-    </app-button>
+
+    <h2>Skills you might want</h2>
+    <p class="hint">Optional. These are not the stack itself. They are skills you might want to learn with it.</p>
+    <div class="custom">
+      <app-field
+        label="A skill the catalog does not list"
+        [grow]="true"
+        [maxlength]="200"
+        [value]="customExtra()"
+        (changed)="customExtra.set($event)"
+      />
+      <app-button class="self-end" variant="ink" (click)="addCustomExtra()">Add</app-button>
+    </div>
+    <ul class="targets">
+      @for (target of extraTargets(); track $index) {
+        <li>
+          <div>
+            <p class="name">{{ target.name }}</p>
+            @if (parentName(target.skillId); as parent) {
+              <p class="parent">{{ parent }}</p>
+            }
+          </div>
+          <label>
+            Level you want
+            <select
+              [value]="target.required"
+              (change)="setRequired('extra', $index, $any($event.target).value)"
+            >
+              @for (level of proficiencies; track level) {
+                <option [value]="level">{{ level }}</option>
+              }
+            </select>
+          </label>
+          <app-button variant="danger" (click)="removeExtra($index)">Remove</app-button>
+        </li>
+      } @empty {
+        <li class="empty">None yet.</li>
+      }
+    </ul>
+
+    <div class="actions">
+      <app-button variant="ghost" (click)="goTo(0)">Back</app-button>
+      <app-button variant="primary" [disabled]="!canSave()" (click)="save()">
+        {{ busy() ? 'Saving…' : 'Save' }}
+      </app-button>
+    </div>
+    @if (!canSave() && !busy()) {
+      <p class="hint">Add the stack you want to learn before saving.</p>
+    }
     @if (error(); as message) {
       <app-notice tone="danger">{{ message }}</app-notice>
     }
-  </form>
-</app-card>
+  </app-card>
+}
 
-@if (analysis(); as gap) {
+@if (step() === 0 && error(); as message) {
+  <app-notice tone="danger">{{ message }}</app-notice>
+}
+
+@if (shownGap(); as gap) {
   @if (!gap.fresh) {
     <p class="stale">Your skills or this goal changed since this gap was found.</p>
   }
 
-  <section class="group">
+  <section class="group" id="gap">
     <h2>Missing</h2>
     @if (gap.missing.length === 0) {
       <p class="empty">Nothing is missing for this goal.</p>
@@ -113,9 +234,7 @@
               <p class="reason">{{ item.reason }}</p>
             </div>
             @if (item.skill_id !== null) {
-              <app-button variant="danger" (click)="removeGapSkill(item.skill_id)">
-                Remove
-              </app-button>
+              <app-button variant="danger" (click)="removeGapSkill(item.skill_id)">Remove</app-button>
             }
           </li>
         }
@@ -158,15 +277,21 @@
   <app-card>
     <h2>Add a skill to this gap</h2>
     <p class="hint">This does not add a row to the catalog. It only changes this analysis.</p>
+    <app-field
+      label="Search the catalog"
+      placeholder="Docker, SQL…"
+      [value]="gapQuery()"
+      (changed)="gapQuery.set($event)"
+    />
     <ul class="results">
-      @for (skill of addableResults(); track skill.id) {
+      @for (skill of gapResults(); track skill.id) {
         <li>
           <app-button variant="quiet" [block]="true" (click)="addGapSkill(skill)">
             Add {{ skill.name }}
           </app-button>
         </li>
       } @empty {
-        @if (query().trim()) {
+        @if (gapQuery().trim()) {
           <li class="empty">That skill is already in this gap, or it is not in the catalog.</li>
         }
       }

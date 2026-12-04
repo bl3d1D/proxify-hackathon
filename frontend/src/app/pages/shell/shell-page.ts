@@ -15,7 +15,6 @@ export class ShellPage {
   private readonly router = inject(Router);
 
   protected readonly links: SidebarLink[] = [
-    { path: '/profile', label: 'Profile' },
     { path: '/goal', label: 'Goal' },
     { path: '/settings', label: 'Settings' },
     // Later features add a link here.
