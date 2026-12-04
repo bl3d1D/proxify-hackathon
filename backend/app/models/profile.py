@@ -8,13 +8,14 @@ from app.models.skill import Skill
 
 
 class Profile(Base):
-    """A developer on this machine. This row is the user. There is no login."""
+    """A developer. The row is the user. Access is a secret hash, not a login."""
 
     __tablename__ = "profiles"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     display_name: Mapped[str] = mapped_column(String(120))
     weekly_minutes: Mapped[int]
+    owner_token_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

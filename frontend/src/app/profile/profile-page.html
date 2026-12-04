@@ -52,10 +52,10 @@
             </label>
           </div>
           <p class="mt-3 text-sm text-muted">
-            @if (profileId(); as id) {
-              This browser will reopen profile {{ id }} next time. The database file keeps the record.
+            @if (profileId()) {
+              This browser holds the only key for this profile. Another browser cannot open it.
             } @else {
-              Saving creates a profile on this machine and this browser remembers its id.
+              Saving creates a profile and keeps the key in this browser only.
             }
           </p>
         </form>
@@ -206,26 +206,6 @@
         }
         @if (notice(); as message) {
           <p class="mt-3 text-sm text-pine" role="status">{{ message }}</p>
-        }
-
-        @if (otherProfiles().length > 0) {
-          <div class="mt-6 border-t border-line pt-4">
-            <h3 class="text-sm font-semibold tracking-wide text-muted uppercase">Other profiles</h3>
-            <ul class="mt-2 space-y-1">
-              @for (profile of otherProfiles(); track profile.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-paper"
-                    (click)="openProfile(profile.id)"
-                  >
-                    {{ profile.display_name }}
-                    <span class="text-muted">· {{ profile.skill_count }} skills</span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </div>
         }
       </aside>
     </div>

@@ -8,12 +8,17 @@ import {
   PROFICIENCIES,
   Proficiency,
   Profile,
-  ProfileSummary,
   SkillPreset,
 } from './profile.models';
 import { ProfileService } from './profile.service';
 
-const STORAGE_KEY = 'metamorphosis.profileId';
+const STORAGE_KEY = 'metamorphosis.profile';
+const LEGACY_STORAGE_KEY = 'metamorphosis.profileId';
+
+interface StoredProfile {
+  id: number;
+  accessToken: string;
+}
 
 @Component({
   selector: 'app-profile-page',
@@ -30,7 +35,6 @@ export class ProfilePage {
   protected readonly notice = signal<string | null>(null);
   protected readonly catalog = signal<CatalogSkill[]>([]);
   protected readonly presets = signal<SkillPreset[]>([]);
-  protected readonly profiles = signal<ProfileSummary[]>([]);
   protected readonly profileId = signal<number | null>(null);
   protected readonly displayName = signal('');
   protected readonly hoursPerWeek = signal(5);
@@ -62,10 +66,6 @@ export class ProfilePage {
       : source;
     return matched.slice(0, this.browsing() && term.length === 0 ? 100 : 12);
   });
-
-  protected readonly otherProfiles = computed(() =>
-    this.profiles().filter((profile) => profile.id !== this.profileId()),
-  );
 
   constructor() {
     void this.load();
@@ -179,26 +179,21 @@ export class ProfilePage {
     this.notice.set(null);
   }
 
-  protected async openProfile(id: number): Promise<void> {
-    this.error.set(null);
-    try {
-      const profile = await firstValueFrom(this.api.getProfile(id));
-      localStorage.setItem(STORAGE_KEY, String(profile.id));
-      this.applyProfile(profile);
-      this.notice.set(null);
-    } catch (error) {
-      this.error.set(this.readError(error));
-    }
-  }
-
   protected startNew(): void {
+    const hadProfile = this.profileId() !== null;
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    this.api.useToken(null);
     this.profileId.set(null);
     this.displayName.set('');
     this.hoursPerWeek.set(5);
     this.drafts.set([]);
     this.savedRowIds = [];
-    this.notice.set(null);
+    this.notice.set(
+      hadProfile
+        ? 'This browser no longer has a key. The previous profile cannot be opened here.'
+        : null,
+    );
     this.error.set(null);
   }
 
@@ -216,16 +211,14 @@ export class ProfilePage {
       if (profileId === null) {
         const created = await firstValueFrom(this.api.createProfile(body));
         profileId = created.id;
-        localStorage.setItem(STORAGE_KEY, String(profileId));
-        this.profileId.set(profileId);
+        this.remember(created.id, created.access_token);
       } else {
         await firstValueFrom(this.api.updateProfile(profileId, body));
       }
       await this.syncSkills(profileId);
       const fresh = await firstValueFrom(this.api.getProfile(profileId));
       this.applyProfile(fresh);
-      this.profiles.set(await firstValueFrom(this.api.listProfiles()));
-      this.notice.set('Profile saved in the local database.');
+      this.notice.set('Profile saved. Only this browser can open it.');
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {
@@ -237,17 +230,17 @@ export class ProfilePage {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const [skills, presets, profiles] = await Promise.all([
+      const [skills, presets] = await Promise.all([
         firstValueFrom(this.api.skills()),
         firstValueFrom(this.api.presets()),
-        firstValueFrom(this.api.listProfiles()),
       ]);
       this.catalog.set(skills);
       this.presets.set(presets);
-      this.profiles.set(profiles);
-      const stored = localStorage.getItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      const stored = this.readStored();
       if (stored) {
-        await this.openStored(Number(stored));
+        this.api.useToken(stored.accessToken);
+        await this.openStored(stored.id);
       }
     } catch {
       this.error.set('The API is not reachable. Start the Python server, then refresh this page.');
@@ -262,7 +255,7 @@ export class ProfilePage {
       this.applyProfile(profile);
     } catch {
       localStorage.removeItem(STORAGE_KEY);
-      this.error.set('The profile remembered by this browser is not in the database anymore.');
+      this.error.set('This browser could not open its saved profile. Start a new one.');
     }
   }
 
@@ -318,6 +311,30 @@ export class ProfilePage {
           }),
         );
       }
+    }
+  }
+
+  private remember(id: number, accessToken: string): void {
+    this.api.useToken(accessToken);
+    this.profileId.set(id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, accessToken }));
+  }
+
+  private readStored(): StoredProfile | null {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    try {
+      const parsed = JSON.parse(raw) as Partial<StoredProfile>;
+      if (typeof parsed.id !== 'number' || typeof parsed.accessToken !== 'string' || !parsed.accessToken) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
+      return { id: parsed.id, accessToken: parsed.accessToken };
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
     }
   }
 

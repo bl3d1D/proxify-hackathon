@@ -19,10 +19,6 @@ class ProfileRepository:
         )
         return self._session.scalar(statement)
 
-    def list_profiles(self) -> list[Profile]:
-        statement = select(Profile).options(selectinload(Profile.skills)).order_by(Profile.id)
-        return list(self._session.scalars(statement).unique().all())
-
     def get_skill(self, profile_id: int, row_id: int) -> ProfileSkill | None:
         statement = select(ProfileSkill).where(
             ProfileSkill.id == row_id,

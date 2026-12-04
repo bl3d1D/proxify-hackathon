@@ -79,6 +79,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** a2a2181
 - **Looking back:** Too early to revisit.
 
+### D4. Give each profile a secret the browser keeps
+
+- **When:** day 1
+- **Area:** data
+- **Context:** The profile list let any visitor open another profile by id.
+- **Options considered:** a password login; hide the list in the UI and leave the API open; a random key stored only as a hash.
+- **Choice:** Creating a profile returns a key once. The API stores a hash. Later reads and changes must send that key. A wrong key is the same 404 as a missing profile. The UI has no profile switcher.
+- **Why:** A password system is still out of scope. Hiding the list would not stop a request that guesses an id. The trade-off is that clearing the browser key locks that profile out of this browser too.
+- **Agent's role:** The user required this isolation. The agent added the key, the tests, and removed the switcher.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
-Profile rows are the users. There is no login. The browser stores the active profile id, and the SQLite file stores the profile. Goals, paths, and the agent are later slices.
+A profile row is the user. There is no password. The browser stores the access key, and the database stores its hash. Goals, paths, and the agent are later slices.

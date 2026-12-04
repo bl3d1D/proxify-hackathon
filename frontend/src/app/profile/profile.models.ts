@@ -31,11 +31,8 @@ export interface Profile {
   skills: ProfileSkill[];
 }
 
-export interface ProfileSummary {
-  id: number;
-  display_name: string;
-  weekly_minutes: number;
-  skill_count: number;
+export interface CreatedProfile extends Profile {
+  access_token: string;
 }
 
 export interface DraftSkill {

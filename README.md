@@ -9,7 +9,7 @@ The skill catalog is the unchanged `skills.json` from the hackathon starter. The
 
 ## What works in this slice
 
-You can create a developer profile, set weekly learning time, and add skills from the catalog or a custom name the catalog does not list. The browser stores the profile id in `localStorage`. The profile itself stays in a local SQLite file, so a restart does not drop it. There is no login. A profile row is the user.
+You can create a developer profile, set weekly learning time, and add skills from the catalog or a custom name the catalog does not list. Creating a profile returns a key once. This browser stores that key. The API stores only a hash of it, and every later read or change must send the key. Another browser cannot open the profile, and there is no list of other people. The profile itself stays in a local SQLite file. There is no password login.
 
 Goals, gap analysis, the learning path, and the agent are not in this slice yet.
 
