@@ -185,7 +185,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Save hides the steps. The map is the order to learn, a parent before the skill that needs it. Add new goal opens the steps again for more current skills and another goal, on the same map.
 - **Why:** The user asked for the steps to close, a button for another goal, and a map to follow.
 - **Agent's role:** The user asked for this. The agent built it.
-- **Commits:** filled in after this commit
+- **Commits:** 931cf8a
 
 ## Anything else
 
