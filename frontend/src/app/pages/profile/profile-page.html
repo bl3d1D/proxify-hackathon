@@ -1,0 +1,150 @@
+<div class="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+  <section class="space-y-6">
+    <app-card>
+      <h2 class="font-serif text-2xl">Developer</h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <app-field
+          label="Name"
+          autocomplete="name"
+          placeholder="How should we address you?"
+          [maxlength]="120"
+          [value]="displayName()"
+          (changed)="onName($event)"
+        />
+        <app-field
+          label="Hours each week"
+          type="number"
+          [min]="0.5"
+          [max]="40"
+          [step]="0.5"
+          [value]="hoursPerWeek()"
+          (changed)="onHours($event)"
+        />
+      </div>
+      <p class="mt-3 text-sm text-muted">
+        This profile stays on your account. Sign in later to pick up where you left off.
+      </p>
+    </app-card>
+
+    <app-card>
+      <h2 class="font-serif text-2xl">Add from the catalog</h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted">
+        Skills come from the hackathon catalog. A parent name means the catalog nests that skill
+        under another one. Similar names are not treated as the same skill.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        @for (preset of presets(); track preset.id) {
+          <app-button variant="chip" [title]="preset.description" (click)="addPreset(preset)">
+            {{ preset.name }}
+          </app-button>
+        }
+      </div>
+      <div class="mt-4">
+        <app-field
+          label="Search"
+          placeholder="FastAPI, Angular, SQL…"
+          [value]="query()"
+          (changed)="query.set($event)"
+        />
+      </div>
+      <app-button class="mt-3" variant="text" (click)="browsing.set(!browsing())">
+        {{ browsing() ? 'Hide the full catalog' : 'Browse the full catalog' }}
+      </app-button>
+      <ul class="mt-3 max-h-72 space-y-1 overflow-auto">
+        @for (skill of searchResults(); track skill.id) {
+          <li>
+            <app-button
+              variant="quiet"
+              [block]="true"
+              [disabled]="alreadyAdded(skill.id)"
+              (click)="addCatalogSkill(skill)"
+            >
+              <span>
+                <span class="font-medium">{{ skill.name }}</span>
+                @if (parentName(skill); as parent) {
+                  <span class="ml-2 text-sm text-muted">under {{ parent }}</span>
+                }
+              </span>
+              <span class="shrink-0 text-sm text-pine">{{ alreadyAdded(skill.id) ? 'Added' : 'Add' }}</span>
+            </app-button>
+          </li>
+        } @empty {
+          <li class="px-3 py-2 text-sm text-muted">Search, or browse the catalog, to add a skill.</li>
+        }
+      </ul>
+      <form class="mt-4 flex gap-2" (submit)="$event.preventDefault(); addCustomSkill()">
+        <app-field
+          label="Skill that is not in the catalog"
+          placeholder="A skill the catalog does not list"
+          [grow]="true"
+          [maxlength]="200"
+          [value]="customName()"
+          (changed)="customName.set($event)"
+        />
+        <app-button class="self-end" type="submit" variant="ink">Add</app-button>
+      </form>
+    </app-card>
+  </section>
+
+  <app-card [sticky]="true">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 class="font-serif text-2xl">On this profile</h2>
+      <span class="text-sm text-muted">{{ drafts().length }} skills</span>
+    </div>
+    @if (drafts().length === 0) {
+      <p class="mt-4 text-sm leading-relaxed text-muted">
+        No skills yet. Add the ones you would use on a project this month, and set a level honestly.
+      </p>
+    } @else {
+      <ul class="mt-4 space-y-3">
+        @for (draft of drafts(); track $index) {
+          <li class="skill">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-medium">{{ draft.label }}</p>
+                @if (draft.parentLabel) {
+                  <p class="text-sm text-muted">{{ draft.parentLabel }}</p>
+                }
+              </div>
+              <app-button variant="danger" (click)="removeDraft($index)">Remove</app-button>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <label class="level">
+                <span>Level</span>
+                <select
+                  [value]="draft.proficiency"
+                  (change)="setProficiency($index, $any($event.target).value)"
+                >
+                  @for (level of proficiencies; track level) {
+                    <option [value]="level">{{ level }}</option>
+                  }
+                </select>
+              </label>
+              <app-field
+                label="Years"
+                type="number"
+                [min]="0"
+                [max]="60"
+                [step]="0.5"
+                [value]="draft.years"
+                (changed)="setYears($index, $event)"
+              />
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="mt-5">
+      <app-button variant="primary" [block]="true" [disabled]="!canSave()" (click)="save()">
+        {{ saving() ? 'Saving…' : 'Save profile' }}
+      </app-button>
+    </div>
+    @if (error(); as message) {
+      <app-notice tone="danger">{{ message }}</app-notice>
+    }
+    @if (notice(); as message) {
+      <app-notice tone="ok">{{ message }}</app-notice>
+    }
+  </app-card>
+</div>

@@ -3,7 +3,14 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { CatalogSkill, Proficiency, Profile, ProfileSkill, SkillPreset } from './profile.models';
+import {
+  CatalogSkill,
+  Profile,
+  ProfileSkill,
+  SkillLevelWrite,
+  SkillPreset,
+  SkillWrite,
+} from './profile.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
@@ -29,23 +36,11 @@ export class ProfileService {
     return this.http.patch<Profile>(`/api/profiles/${id}`, body, this.options());
   }
 
-  addSkill(
-    profileId: number,
-    body: {
-      skill_id: number | null;
-      custom_name: string | null;
-      proficiency: Proficiency;
-      years_experience: number;
-    },
-  ): Observable<ProfileSkill> {
+  addSkill(profileId: number, body: SkillWrite): Observable<ProfileSkill> {
     return this.http.post<ProfileSkill>(`/api/profiles/${profileId}/skills`, body, this.options());
   }
 
-  updateSkill(
-    profileId: number,
-    rowId: number,
-    body: { proficiency: Proficiency; years_experience: number },
-  ): Observable<ProfileSkill> {
+  updateSkill(profileId: number, rowId: number, body: SkillLevelWrite): Observable<ProfileSkill> {
     return this.http.patch<ProfileSkill>(
       `/api/profiles/${profileId}/skills/${rowId}`,
       body,

@@ -6,7 +6,7 @@
     "start": "ng serve --host 127.0.0.1 --port 4217",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test --watch=false"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -25,9 +25,11 @@
     "@angular/cli": "^21.2.31",
     "@angular/compiler-cli": "^21.2.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "jsdom": "^27.4.0",
     "postcss": "^8.5.34",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.18"
   }
 }

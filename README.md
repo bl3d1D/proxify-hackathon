@@ -50,6 +50,15 @@ ruff check app tests
 
 The tests use a temporary database and do not need an API key.
 
+Frontend service tests:
+
+```bash
+cd frontend
+npm test
+```
+
+`src/app/services` holds the HTTP calls, one folder per service, with that service's tests beside it. `src/app/components` holds reusable controls and their styles. `src/app/pages` holds the features and is where those services and components are used.
+
 ## Configuration
 
 Copy `backend/.env.example` to `backend/.env` only if you need to override the database path, CORS origins, or `JWT_SECRET`. Do not commit `.env`.

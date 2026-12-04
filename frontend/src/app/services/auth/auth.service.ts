@@ -2,26 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { Profile } from '../profile/profile.models';
+import { AuthResponse, SessionResponse } from './auth.models';
 
 const SESSION_KEY = 'metamorphosis.session';
-
-export interface AuthUser {
-  id: number;
-  email: string;
-}
-
-export interface AuthResponse {
-  access_token: string;
-  token_type: string;
-  user: AuthUser;
-  profile: Profile;
-}
-
-export interface SessionResponse {
-  user: AuthUser;
-  profile: Profile;
-}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

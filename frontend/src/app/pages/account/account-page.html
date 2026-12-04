@@ -1,0 +1,47 @@
+<app-card [narrow]="true">
+  <h2 class="font-serif text-2xl">
+    {{ mode() === 'register' ? 'Create an account' : 'Sign in' }}
+  </h2>
+  <p class="mt-2 text-sm leading-relaxed text-muted">
+    Your profile stays with this account, so you can sign in and continue later.
+  </p>
+  <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); submit()">
+    <app-field
+      label="Email"
+      type="email"
+      autocomplete="email"
+      placeholder="you@example.com"
+      [value]="email()"
+      (changed)="email.set($event); error.set(null)"
+    />
+    <app-field
+      label="Password"
+      type="password"
+      [autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+      placeholder="At least 8 characters"
+      [value]="password()"
+      (changed)="password.set($event); error.set(null)"
+    />
+    @if (mode() === 'register') {
+      <app-field
+        label="Name"
+        autocomplete="name"
+        placeholder="How should we address you?"
+        [maxlength]="120"
+        [value]="displayName()"
+        (changed)="displayName.set($event); error.set(null)"
+      />
+    }
+    <app-button type="submit" variant="primary" [block]="true" [disabled]="!canSubmit()">
+      {{ busy() ? 'Please wait…' : mode() === 'register' ? 'Create account' : 'Sign in' }}
+    </app-button>
+  </form>
+  <app-button class="mt-4" variant="text" (click)="toggleMode()">
+    {{ mode() === 'register' ? 'Already have an account? Sign in' : 'New here? Create an account' }}
+  </app-button>
+  @if (error(); as message) {
+    <app-notice tone="danger">{{ message }}</app-notice>
+  } @else if (banner(); as message) {
+    <app-notice tone="danger">{{ message }}</app-notice>
+  }
+</app-card>

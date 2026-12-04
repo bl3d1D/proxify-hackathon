@@ -103,6 +103,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** eebd283
 - **Looking back:** Too early to revisit.
 
+### D6. Split the Angular client into services, components, and pages
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** HTTP calls, the screen, and the markup all lived in one profile folder.
+- **Options considered:** keep the generated Angular layout; group files by feature only; group by services, components, and pages.
+- **Choice:** Each service folder holds its HTTP calls and tests. Each component folder holds one reusable control and its styles. Pages are the features and call those services and components.
+- **Why:** Goals and the learning path need a place to land without mixing API calls into the screen. The trade-off is more files for a still-small screen.
+- **Agent's role:** The user asked for this split. The agent moved the files and added the service tests.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Goals, paths, and the agent are later slices. Progress will attach to this account when that slice exists.

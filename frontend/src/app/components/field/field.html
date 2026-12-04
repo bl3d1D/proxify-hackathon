@@ -1,0 +1,14 @@
+<label class="field">
+  <span>{{ label() }}</span>
+  <input
+    [type]="type()"
+    [value]="value()"
+    [placeholder]="placeholder()"
+    [attr.autocomplete]="autocomplete()"
+    [attr.maxlength]="maxlength()"
+    [attr.min]="min()"
+    [attr.max]="max()"
+    [attr.step]="step()"
+    (input)="emit($event)"
+  />
+</label>

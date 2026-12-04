@@ -31,12 +31,14 @@ export interface Profile {
   skills: ProfileSkill[];
 }
 
-export interface DraftSkill {
-  rowId: number | null;
-  skillId: number | null;
-  customName: string | null;
-  label: string;
-  parentLabel: string | null;
+export interface SkillWrite {
+  skill_id: number | null;
+  custom_name: string | null;
   proficiency: Proficiency;
-  years: number;
+  years_experience: number;
+}
+
+export interface SkillLevelWrite {
+  proficiency: Proficiency;
+  years_experience: number;
 }
