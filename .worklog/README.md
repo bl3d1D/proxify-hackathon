@@ -115,6 +115,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** ed2fe03
 - **Looking back:** Too early to revisit.
 
+### D7. Put the signed-in app in a sidebar
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** After login, logout sat in the page header. The user asked for a logo, a sidebar, and a place to edit private account data.
+- **Options considered:** one scrolling screen with a settings card; a sidebar whose links are routes.
+- **Choice:** The first screen shows the logo and the account form. After login, a sidebar shows the logo, the person's name, feature links, and logout at the bottom. Settings is its own route for the name, email, and password. Another feature is another link in that list.
+- **Why:** The skill profile and the private account are different jobs. A route list is where later pages attach. The trade-off is a second screen before the learning path exists.
+- **Agent's role:** The user supplied the logo and asked for the sidebar and settings. The agent built them.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Goals, paths, and the agent are later slices. Progress will attach to this account when that slice exists.

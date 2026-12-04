@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
-import { AuthResponse } from '../../services/auth/auth.models';
 import { AuthService } from '../../services/auth/auth.service';
+import { SessionService } from '../../services/session/session.service';
 
 @Component({
   selector: 'app-account-page',
@@ -16,10 +17,11 @@ import { AuthService } from '../../services/auth/auth.service';
 })
 export class AccountPage {
   private readonly auth = inject(AuthService);
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
 
   readonly initialMode = input<'register' | 'login'>('register');
   readonly banner = input<string | null>(null);
-  readonly signedIn = output<{ result: AuthResponse; message: string }>();
 
   protected readonly mode = linkedSignal(() => this.initialMode());
   protected readonly email = signal('');
@@ -65,14 +67,14 @@ export class AccountPage {
             }),
           )
         : await firstValueFrom(this.auth.login({ email, password }));
-      this.auth.remember(result.access_token);
       this.password.set('');
-      this.signedIn.emit({
+      this.session.adopt(
         result,
-        message: registering
+        registering
           ? 'Account created. This profile is saved to it.'
           : 'Signed in. This is the profile saved for your account.',
-      });
+      );
+      await this.router.navigateByUrl('/profile');
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {

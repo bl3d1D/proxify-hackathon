@@ -95,6 +95,20 @@ describe('AuthService', () => {
     expect(localStorage.getItem('metamorphosis.session')).toBeNull();
   });
 
+  it('patches the account with the stored token', () => {
+    service.remember('signed-jwt');
+    service.updateAccount({ display_name: 'Ada Lovelace' }).subscribe();
+
+    const request = http.expectOne('/api/auth/me');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer signed-jwt');
+    expect(request.request.body).toEqual({ display_name: 'Ada Lovelace' });
+    request.flush({
+      user: { id: 1, email: 'ada@example.com' },
+      profile: { ...profile, display_name: 'Ada Lovelace' },
+    });
+  });
+
   it('reads a saved session when the service is created', () => {
     localStorage.setItem('metamorphosis.session', JSON.stringify({ accessToken: 'saved-jwt' }));
     TestBed.resetTestingModule();

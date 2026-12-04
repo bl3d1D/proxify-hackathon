@@ -48,5 +48,15 @@ class EmailTaken(AppError):
     detail = "An account with that email already exists."
 
 
+class CurrentPasswordRequired(AppError):
+    status_code = 422
+    detail = "Enter your current password to change the email or the password."
+
+
+class CurrentPasswordWrong(AppError):
+    status_code = 401
+    detail = "Current password is wrong."
+
+
 class CatalogError(Exception):
     """The copied skill file is not a usable tree. Startup stops."""

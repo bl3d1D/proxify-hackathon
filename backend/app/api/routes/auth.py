@@ -7,7 +7,7 @@ from app.api.deps import get_catalog
 from app.core.database import get_session
 from app.domain.skill_graph import SkillCatalog
 from app.models.user import User
-from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest, SessionRead
+from app.schemas.auth import AccountUpdate, AuthResponse, LoginRequest, RegisterRequest, SessionRead
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -44,3 +44,8 @@ def login(body: LoginRequest, service: ServiceDep) -> AuthResponse:
 @router.get("/me", response_model=SessionRead)
 def me(user: UserDep, service: ServiceDep) -> SessionRead:
     return service.current_session(user)
+
+
+@router.patch("/me", response_model=SessionRead)
+def update_me(body: AccountUpdate, user: UserDep, service: ServiceDep) -> SessionRead:
+    return service.update_account(user, body)

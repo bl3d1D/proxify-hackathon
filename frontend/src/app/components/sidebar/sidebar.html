@@ -1,0 +1,18 @@
+<aside class="sidebar">
+  <a class="brand" routerLink="/profile">
+    <app-logo [size]="72" />
+    <span class="product">Metamorphosis AI</span>
+  </a>
+  <div class="who">
+    <p class="name">{{ name() }}</p>
+    <p class="email">{{ email() }}</p>
+  </div>
+  <nav class="nav" aria-label="Account">
+    @for (link of links(); track link.path) {
+      <a class="link" [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+    }
+  </nav>
+  <div class="logout">
+    <app-button variant="ghost" [block]="true" (click)="loggedOut.emit()">Log out</app-button>
+  </div>
+</aside>

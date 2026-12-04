@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
@@ -13,6 +13,8 @@ import {
   Profile,
   SkillPreset,
 } from '../../services/profile/profile.models';
+import { ProfileService } from '../../services/profile/profile.service';
+import { SessionService } from '../../services/session/session.service';
 
 interface DraftSkill {
   rowId: number | null;
@@ -23,7 +25,6 @@ interface DraftSkill {
   proficiency: Proficiency;
   years: number;
 }
-import { ProfileService } from '../../services/profile/profile.service';
 
 @Component({
   selector: 'app-profile-page',
@@ -33,23 +34,25 @@ import { ProfileService } from '../../services/profile/profile.service';
 })
 export class ProfilePage {
   private readonly api = inject(ProfileService);
+  private readonly session = inject(SessionService);
 
-  readonly catalog = input.required<CatalogSkill[]>();
-  readonly presets = input.required<SkillPreset[]>();
-  readonly profile = input.required<Profile>();
-  readonly startingNotice = input<string | null>(null);
-
+  protected readonly catalog = this.session.catalog;
+  protected readonly presets = this.session.presets;
   protected readonly proficiencies = PROFICIENCIES;
   protected readonly saving = signal(false);
   protected readonly browsing = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly notice = linkedSignal(() => this.startingNotice());
+  protected readonly notice = linkedSignal(() => this.session.notice());
   protected readonly query = signal('');
   protected readonly customName = signal('');
-  protected readonly displayName = linkedSignal(() => this.profile().display_name);
-  protected readonly hoursPerWeek = linkedSignal(() => this.profile().weekly_minutes / 60);
+  protected readonly displayName = linkedSignal(
+    () => this.session.profile()?.display_name ?? '',
+  );
+  protected readonly hoursPerWeek = linkedSignal(
+    () => (this.session.profile()?.weekly_minutes ?? 300) / 60,
+  );
   protected readonly drafts = linkedSignal(() =>
-    this.profile().skills.map((skill) => this.toDraft(skill.skill_id, skill)),
+    (this.session.profile()?.skills ?? []).map((skill) => this.toDraft(skill.skill_id, skill)),
   );
 
   protected readonly canSave = computed(() => {
@@ -168,13 +171,13 @@ export class ProfilePage {
   }
 
   protected async save(): Promise<void> {
-    if (!this.canSave()) {
+    const profileId = this.session.profile()?.id;
+    if (!this.canSave() || profileId === undefined) {
       return;
     }
     this.saving.set(true);
     this.error.set(null);
     this.notice.set(null);
-    const profileId = this.profile().id;
     const weeklyMinutes = Math.round(this.hoursPerWeek() * 60);
     try {
       await firstValueFrom(
@@ -185,9 +188,7 @@ export class ProfilePage {
       );
       await this.syncSkills(profileId);
       const fresh = await firstValueFrom(this.api.getProfile(profileId));
-      this.displayName.set(fresh.display_name);
-      this.hoursPerWeek.set(fresh.weekly_minutes / 60);
-      this.drafts.set(fresh.skills.map((skill) => this.toDraft(skill.skill_id, skill)));
+      this.session.setProfile(fresh);
       this.notice.set('Profile saved to your account.');
     } catch (error) {
       this.error.set(this.readError(error));
@@ -216,7 +217,7 @@ export class ProfilePage {
   private async syncSkills(profileId: number): Promise<void> {
     const drafts = this.drafts();
     const kept = new Set(drafts.flatMap((draft) => (draft.rowId === null ? [] : [draft.rowId])));
-    for (const rowId of this.profile().skills.map((skill) => skill.id)) {
+    for (const rowId of this.session.profile()?.skills.map((skill) => skill.id) ?? []) {
       if (!kept.has(rowId)) {
         await firstValueFrom(this.api.deleteSkill(profileId, rowId));
       }

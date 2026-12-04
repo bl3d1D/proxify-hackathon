@@ -16,3 +16,10 @@ export interface SessionResponse {
   user: AuthUser;
   profile: Profile;
 }
+
+export interface AccountUpdate {
+  display_name?: string;
+  email?: string;
+  current_password?: string;
+  new_password?: string;
+}

@@ -9,7 +9,7 @@ The skill catalog is the unchanged `skills.json` from the hackathon starter. The
 
 ## What works in this slice
 
-You create an account with an email and a password, then build a developer profile: weekly learning time, skills from the catalog, or a custom name the catalog does not list. Sign in later and the same profile comes back. The API stores a password hash and checks a JWT on every profile request. One account cannot open another account's profile. The data stays in a local SQLite file.
+You create an account with an email and a password, then build a developer profile: weekly learning time, skills from the catalog, or a custom name the catalog does not list. Sign in later and the same profile comes back. After sign-in, a sidebar opens the profile and settings. Settings can change the name, the email, and the password. The API stores a password hash and checks a JWT on every profile request. One account cannot open another account's profile. The data stays in a local SQLite file.
 
 Goals, gap analysis, the learning path, and the agent are not in this slice yet.
 

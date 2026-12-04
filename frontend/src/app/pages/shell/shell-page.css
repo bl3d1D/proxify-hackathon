@@ -1,0 +1,31 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+  align-items: stretch;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.status {
+  margin: 0;
+  padding: 2rem 1.5rem;
+  color: var(--color-muted);
+}
+
+.status.danger {
+  color: var(--color-danger);
+}
+
+@media (max-width: 800px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  main {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+}

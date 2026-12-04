@@ -112,3 +112,65 @@ def test_short_password_and_bad_email_are_rejected(client: TestClient) -> None:
     )
     assert short.status_code == 422
     assert bad_email.status_code == 422
+
+
+def test_account_settings_change_name_email_and_password(client: TestClient) -> None:
+    created = _register(client)
+    headers = {"Authorization": f"Bearer {created['access_token']}"}
+
+    renamed = client.patch(
+        "/api/auth/me",
+        headers=headers,
+        json={"display_name": "Ada Lovelace"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["profile"]["display_name"] == "Ada Lovelace"
+    assert renamed.json()["user"]["email"] == "ada@example.com"
+
+    missing_password = client.patch(
+        "/api/auth/me",
+        headers=headers,
+        json={"email": "ada.lovelace@example.com"},
+    )
+    assert missing_password.status_code == 422
+
+    wrong_password = client.patch(
+        "/api/auth/me",
+        headers=headers,
+        json={"email": "ada.lovelace@example.com", "current_password": "nope-nope"},
+    )
+    assert wrong_password.status_code == 401
+
+    updated = client.patch(
+        "/api/auth/me",
+        headers=headers,
+        json={
+            "email": "ada.lovelace@example.com",
+            "current_password": "correct-horse",
+            "new_password": "a-new-secret",
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["user"]["email"] == "ada.lovelace@example.com"
+    assert "password" not in updated.json()["user"]
+
+    old_login = client.post(
+        "/api/auth/login",
+        json={"email": "ada@example.com", "password": "correct-horse"},
+    )
+    assert old_login.status_code == 401
+    new_login = client.post(
+        "/api/auth/login",
+        json={"email": "ada.lovelace@example.com", "password": "a-new-secret"},
+    )
+    assert new_login.status_code == 200
+    assert new_login.json()["profile"]["display_name"] == "Ada Lovelace"
+
+    other = _register(client, email="grace@example.com", name="Grace")
+    taken = client.patch(
+        "/api/auth/me",
+        headers=headers,
+        json={"email": "grace@example.com", "current_password": "a-new-secret"},
+    )
+    assert taken.status_code == 409
+    assert other["user"]["email"] == "grace@example.com"

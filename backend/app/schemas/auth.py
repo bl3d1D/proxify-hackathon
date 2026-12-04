@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.profile import ProfileRead
 
@@ -48,6 +48,45 @@ class AuthResponse(BaseModel):
 class SessionRead(BaseModel):
     user: UserRead
     profile: ProfileRead
+
+
+class AccountUpdate(BaseModel):
+    display_name: str | None = Field(default=None, max_length=120)
+    email: str | None = Field(default=None, max_length=254)
+    current_password: str | None = Field(default=None, max_length=200)
+    new_password: str | None = Field(default=None, max_length=200)
+
+    @field_validator("display_name")
+    @classmethod
+    def strip_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Name is required.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _email(value)
+
+    @field_validator("new_password")
+    @classmethod
+    def empty_password_means_unchanged(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return None
+        if len(value) < 8:
+            raise ValueError("Password must be at least 8 characters.")
+        return value
+
+    @model_validator(mode="after")
+    def has_a_change(self) -> "AccountUpdate":
+        if self.display_name is None and self.email is None and self.new_password is None:
+            raise ValueError("Nothing to update.")
+        return self
 
 
 def _email(value: str) -> str:

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { AuthResponse, SessionResponse } from './auth.models';
+import { AccountUpdate, AuthResponse, SessionResponse } from './auth.models';
 
 const SESSION_KEY = 'metamorphosis.session';
 
@@ -48,6 +48,10 @@ export class AuthService {
 
   me(): Observable<SessionResponse> {
     return this.http.get<SessionResponse>('/api/auth/me', this.options());
+  }
+
+  updateAccount(body: AccountUpdate): Observable<SessionResponse> {
+    return this.http.patch<SessionResponse>('/api/auth/me', body, this.options());
   }
 
   remember(accessToken: string): void {

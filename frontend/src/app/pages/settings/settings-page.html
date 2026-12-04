@@ -1,0 +1,54 @@
+<header class="intro">
+  <h1>Settings</h1>
+  <p>
+    Change the name on your profile, or the email and password that open this account.
+    Skills stay on the profile page.
+  </p>
+</header>
+
+<app-card>
+  <form class="form" (submit)="$event.preventDefault(); save()">
+    <h2>Profile</h2>
+    <app-field
+      label="Name"
+      autocomplete="name"
+      [maxlength]="120"
+      [value]="displayName()"
+      (changed)="displayName.set($event); error.set(null); notice.set(null)"
+    />
+
+    <h2>Sign-in</h2>
+    <app-field
+      label="Email"
+      type="email"
+      autocomplete="email"
+      [value]="email()"
+      (changed)="email.set($event); error.set(null); notice.set(null)"
+    />
+    <app-field
+      label="Current password"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Required to change email or password"
+      [value]="currentPassword()"
+      (changed)="currentPassword.set($event); error.set(null)"
+    />
+    <app-field
+      label="New password"
+      type="password"
+      autocomplete="new-password"
+      placeholder="Leave blank to keep the current password"
+      [value]="newPassword()"
+      (changed)="newPassword.set($event); error.set(null)"
+    />
+    <app-button type="submit" variant="primary" [disabled]="!canSave()">
+      {{ saving() ? 'Saving…' : 'Save settings' }}
+    </app-button>
+    @if (error(); as message) {
+      <app-notice tone="danger">{{ message }}</app-notice>
+    }
+    @if (notice(); as message) {
+      <app-notice tone="ok">{{ message }}</app-notice>
+    }
+  </form>
+</app-card>
