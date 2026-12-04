@@ -1,0 +1,37 @@
+"""Errors the API turns into HTTP responses.
+
+These are expected failures, such as a missing profile. Unexpected exceptions
+are not caught here, so a programming error still surfaces.
+"""
+
+
+class AppError(Exception):
+    status_code = 400
+    detail = "Request failed."
+
+
+class ProfileNotFound(AppError):
+    status_code = 404
+    detail = "Profile not found."
+
+
+class ProfileSkillNotFound(AppError):
+    status_code = 404
+    detail = "Skill entry not found on this profile."
+
+
+class UnknownCatalogSkill(AppError):
+    status_code = 422
+
+    def __init__(self, skill_id: int) -> None:
+        self.detail = f"Skill {skill_id} is not in the catalog."
+        super().__init__(self.detail)
+
+
+class DuplicateProfileSkill(AppError):
+    status_code = 409
+    detail = "That skill is already on the profile."
+
+
+class CatalogError(Exception):
+    """The copied skill file is not a usable tree. Startup stops."""

@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --color-paper: #f3efe4;
+  --color-ink: #1c1915;
+  --color-muted: #5e584e;
+  --color-line: #e0d8c8;
+  --color-card: #fffdf8;
+  --color-pine: #0f6e56;
+  --color-copper: #8a4b24;
+  --color-danger: #8d2f2f;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
