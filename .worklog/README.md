@@ -175,6 +175,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** 4bc1dee
 - **Looking back:** Too early to revisit.
 
+### D12. Require a current stack, and do not suggest this product's stack
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** Next was available on an empty current stack. The first choices on the goal were Angular frontend and Python API.
+- **Options considered:** leave those two stacks as shortcuts; remove them from the choices shown before a search, and require one current skill before Next.
+- **Choice:** Next stays off until the current stack has a skill. Angular and Python are not offered as starting choices. This product is built with that stack, so it is not a neutral suggestion. Search can still find those skills.
+- **Why:** The user asked for both. The trade-off is that a person who does use Angular or Python types the name instead of tapping a shortcut.
+- **Agent's role:** The user asked for this. The agent made it.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page: the current stack is stored on that profile, and the stack to learn is the goal. Paths and the agent are later slices. Progress will attach to this account when that slice exists.

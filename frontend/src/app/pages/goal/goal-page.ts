@@ -14,7 +14,6 @@ import {
   PROFICIENCIES,
   Proficiency,
   Profile,
-  SkillPreset,
 } from '../../services/profile/profile.models';
 import { ProfileService } from '../../services/profile/profile.service';
 import { SessionService } from '../../services/session/session.service';
@@ -48,7 +47,6 @@ export class GoalPage {
 
   protected readonly stepLabels = ['Current stack', 'What you want'];
   protected readonly proficiencies = PROFICIENCIES;
-  protected readonly presets = this.session.presets;
   protected readonly step = signal(0);
   protected readonly furthest = signal(0);
   protected readonly heldQuery = signal('');
@@ -80,6 +78,7 @@ export class GoalPage {
   protected readonly canSave = computed(
     () => !this.busy() && this.session.profile() !== null && this.stackTargets().length > 0,
   );
+  protected readonly reachable = computed(() => (this.held().length === 0 ? 0 : this.furthest()));
   protected readonly shownGap = computed(() => (this.edited() ? null : this.analysis()));
 
   constructor() {
@@ -87,13 +86,16 @@ export class GoalPage {
   }
 
   protected goTo(index: number): void {
-    if (index > this.furthest()) {
+    if (index > this.reachable()) {
       return;
     }
     this.step.set(index);
   }
 
   protected next(): void {
+    if (this.held().length === 0) {
+      return;
+    }
     this.step.set(1);
     this.furthest.set(1);
   }
@@ -119,15 +121,6 @@ export class GoalPage {
 
   protected inExtra(skillId: number): boolean {
     return this.extraTargets().some((target) => target.skillId === skillId);
-  }
-
-  protected addHeldPreset(preset: SkillPreset): void {
-    for (const skillId of preset.skill_ids) {
-      const skill = this.session.catalog().find((item) => item.id === skillId);
-      if (skill) {
-        this.addHeld(skill);
-      }
-    }
   }
 
   protected addHeld(skill: CatalogSkill): void {
@@ -181,19 +174,10 @@ export class GoalPage {
 
   protected removeHeld(index: number): void {
     this.held.update((drafts) => drafts.filter((_, draftIndex) => draftIndex !== index));
-    this.markEdited();
-  }
-
-  protected useStackPreset(preset: SkillPreset): void {
-    const skills = preset.skill_ids.flatMap((skillId) => {
-      const skill = this.session.catalog().find((item) => item.id === skillId);
-      return skill ? [skill] : [];
-    });
-    this.stackPresetId.set(preset.id);
-    this.stackTargets.set(skills.map((skill) => this.toTarget(skill)));
-    this.extraTargets.update((targets) =>
-      targets.filter((target) => target.skillId === null || !preset.skill_ids.includes(target.skillId)),
-    );
+    if (this.held().length === 0) {
+      this.step.set(0);
+      this.furthest.set(0);
+    }
     this.markEdited();
   }
 
@@ -477,7 +461,9 @@ export class GoalPage {
         return;
       }
       this.applyGoal(goal);
-      this.furthest.set(1);
+      if (this.held().length > 0) {
+        this.furthest.set(1);
+      }
       try {
         this.analysis.set(await firstValueFrom(this.goals.latest(goal.id)));
       } catch (error) {

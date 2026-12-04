@@ -9,7 +9,7 @@
 <app-steps
   [labels]="stepLabels"
   [current]="step()"
-  [furthest]="furthest()"
+  [furthest]="reachable()"
   (chosen)="goTo($event)"
 />
 
@@ -24,16 +24,9 @@
       Add the skills you would use on a project this month. A parent name means the catalog nests
       that skill under another one.
     </p>
-    <div class="chips">
-      @for (preset of presets(); track preset.id) {
-        <app-button variant="chip" [title]="preset.description" (click)="addHeldPreset(preset)">
-          {{ preset.name }}
-        </app-button>
-      }
-    </div>
     <app-field
       label="Search the catalog"
-      placeholder="React.js, FastAPI, SQL…"
+      placeholder="React.js, Django, Docker…"
       [value]="heldQuery()"
       (changed)="heldQuery.set($event)"
     />
@@ -82,27 +75,23 @@
           <app-button variant="danger" (click)="removeHeld($index)">Remove</app-button>
         </li>
       } @empty {
-        <li class="empty">No skills yet. Add the ones you use, or continue if you are starting from zero.</li>
+        <li class="empty">No skills yet. Add at least one before you continue.</li>
       }
     </ul>
     <div class="actions">
-      <app-button variant="primary" (click)="next()">Next</app-button>
+      <app-button variant="primary" [disabled]="held().length === 0" (click)="next()">Next</app-button>
     </div>
+    @if (held().length === 0) {
+      <p class="hint">Add the stack you use now. Next stays off until that list has a skill.</p>
+    }
   </app-card>
 } @else {
   <app-card>
     <h2>The stack you want to learn</h2>
-    <p class="hint">Pick a known stack, or search and add the skills that stack should include.</p>
-    <div class="chips">
-      @for (preset of presets(); track preset.id) {
-        <app-button variant="chip" [title]="preset.description" (click)="useStackPreset(preset)">
-          {{ stackPresetId() === preset.id ? preset.name + ' · chosen' : preset.name }}
-        </app-button>
-      }
-    </div>
+    <p class="hint">Search the catalog and add the skills that stack should include.</p>
     <app-field
       label="Search the catalog"
-      placeholder="Angular, FastAPI, SQL…"
+      placeholder="Vue.js, Golang, Kubernetes…"
       [value]="goalQuery()"
       (changed)="goalQuery.set($event)"
     />

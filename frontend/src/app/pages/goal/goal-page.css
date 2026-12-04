@@ -54,18 +54,12 @@
   font-size: 0.875rem;
 }
 
-.chips,
 .results,
 .targets,
 .items,
 .actions {
   display: flex;
   gap: 0.75rem;
-}
-
-.chips {
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
 }
 
 .results,
