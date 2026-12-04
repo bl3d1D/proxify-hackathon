@@ -186,7 +186,14 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The user asked for the steps to close, a button for another goal, and a map to follow.
 - **Agent's role:** The user asked for this. The agent built it.
 - **Commits:** 931cf8a
+### D14. Cancel leaves the steps and returns to the map
+
+- **When:** day 1, interface
+- **Choice:** Cancel on either step closes them and shows the map again. Skills added in that visit are dropped. The first goal has no map yet, so Cancel is hidden then.
+- **Why:** The user asked to leave the steps and return to the previous screen.
+- **Agent's role:** The user asked for this. The agent added it.
+- **Commits:** filled in after this commit
 
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page. After save, the map is the order to learn. A later slice still adds the schedule and progress. Progress will attach to this account when that slice exists.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page. After save, the map is the order to learn. A later slice still adds the schedule and progress.

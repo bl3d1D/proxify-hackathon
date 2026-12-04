@@ -94,6 +94,9 @@
       }
     </ul>
     <div class="actions">
+      @if (paths().length > 0) {
+        <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
+      }
       <app-button variant="primary" [disabled]="held().length === 0" (click)="next()">Next</app-button>
     </div>
     @if (held().length === 0) {
@@ -202,6 +205,9 @@
 
     <div class="actions">
       <app-button variant="ghost" (click)="goTo(0)">Back</app-button>
+      @if (paths().length > 0) {
+        <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
+      }
       <app-button variant="primary" [disabled]="!canSave()" (click)="save()">
         {{ busy() ? 'Saving…' : 'Save' }}
       </app-button>

@@ -138,6 +138,25 @@ export class GoalPage {
     this.notice.set(null);
   }
 
+  protected cancel(): void {
+    if (this.paths().length === 0) {
+      return;
+    }
+    this.held.set((this.session.profile()?.skills ?? []).map((skill) => this.toHeld(skill)));
+    this.stackTargets.set([]);
+    this.extraTargets.set([]);
+    this.stackPresetId.set(null);
+    this.heldQuery.set('');
+    this.goalQuery.set('');
+    this.customHeld.set('');
+    this.customExtra.set('');
+    this.step.set(0);
+    this.error.set(null);
+    this.notice.set(null);
+    this.edited.set(false);
+    this.drafting.set(false);
+  }
+
   protected next(): void {
     if (this.held().length === 0) {
       return;
