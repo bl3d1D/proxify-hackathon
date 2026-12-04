@@ -148,7 +148,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Settings holds the name and the weekly hours. The profile page is the skill list. Saving skills does not change the name or the hours.
 - **Why:** The user said the developer card does not belong on the profile. The name was already in settings, so only the hours had to move. The trade-off is that changing hours and changing a skill are two saves.
 - **Agent's role:** The user asked for this move. The agent made it.
-- **Commits:** filled in after this commit
+- **Commits:** 8339114
 - **Looking back:** Too early to revisit.
 
 ## Anything else
