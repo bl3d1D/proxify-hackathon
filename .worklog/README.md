@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** FastAPI owns the data and the rules. Angular is the interface. The submission form names Python. The product name is Metamorphosis AI.
 - **Why:** Any interface is allowed. Putting transfer rules in TypeScript would make the judged code the home stack. Angular avoids the daily React codebase without moving logic out of Python.
 - **Agent's role:** The agent proposed a Python UI first, then a React UI. The Angular client and the Python boundary were chosen in review and the agent was told to follow that split.
-- **Commits:** filled in after the profile-slice commit is known
+- **Commits:** a2a2181
 - **Looking back:** Too early to revisit.
 
 ### D2. Use synchronous SQLAlchemy sessions
@@ -64,7 +64,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** sync sessions, sync routes, Alembic for the schema.
 - **Why:** A blocking call inside `async def` stalls the event loop. Sync routes match SQLite and keep the tests free of an event-loop plugin. The trade-off is that a later LLM client must not pretend the database is async.
 - **Agent's role:** The agent recommended this and implemented it. It was kept after checking that the hackathon scores idiomatic Python more than an async style.
-- **Commits:** filled in after the profile-slice commit is known
+- **Commits:** a2a2181
 - **Looking back:** Too early to revisit.
 
 ### D3. Treat the copied skill file as a closed tree and nothing more
@@ -76,7 +76,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Copy `skills.json` unchanged. Validate that every parent exists and that there are no cycles. Seed those rows into SQLite. Preset buttons may only use ids the file contains.
 - **Why:** Inventing edges would disagree with the official catalog and would be work the rubric cannot credit. A startup check means a bad copy cannot boot quietly.
 - **Agent's role:** The agent was instructed not to invent the schema. It added the closed-tree test and the blob check against the starter file.
-- **Commits:** filled in after the profile-slice commit is known
+- **Commits:** a2a2181
 - **Looking back:** Too early to revisit.
 
 ## Anything else
