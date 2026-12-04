@@ -192,7 +192,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Cancel on either step closes them and shows the map again. Skills added in that visit are dropped. The first goal has no map yet, so Cancel is hidden then.
 - **Why:** The user asked to leave the steps and return to the previous screen.
 - **Agent's role:** The user asked for this. The agent added it.
-- **Commits:** filled in after this commit
+- **Commits:** 3e12bcd
 
 ## Anything else
 
