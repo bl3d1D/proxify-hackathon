@@ -124,7 +124,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The first screen shows the logo and the account form. After login, a sidebar shows the logo, the person's name, feature links, and logout at the bottom. Settings is its own route for the name, email, and password. Another feature is another link in that list.
 - **Why:** The skill profile and the private account are different jobs. A route list is where later pages attach. The trade-off is a second screen before the learning path exists.
 - **Agent's role:** The user supplied the logo and asked for the sidebar and settings. The agent built them.
-- **Commits:** filled in after this commit
+- **Commits:** 5415856
 - **Looking back:** Too early to revisit.
 
 ## Anything else
