@@ -100,7 +100,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Register creates an account and its profile. Login checks the password hash and returns a JWT. Profile routes accept only that account's token. A wrong password and an unknown email return the same error.
 - **Why:** The account is what they can type again later. The token tells the API which account is calling, and it cannot open another account's profile. The trade-off is a local JWT secret until a deployment sets `JWT_SECRET`.
 - **Agent's role:** The user asked for a register and login form and JWT. The agent replaced the browser key with that account.
-- **Commits:** filled in after this commit
+- **Commits:** eebd283
 - **Looking back:** Too early to revisit.
 
 ## Anything else
