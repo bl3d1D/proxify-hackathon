@@ -112,7 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Each service folder holds its HTTP calls and tests. Each component folder holds one reusable control and its styles. Pages are the features and call those services and components.
 - **Why:** Goals and the learning path need a place to land without mixing API calls into the screen. The trade-off is more files for a still-small screen.
 - **Agent's role:** The user asked for this split. The agent moved the files and added the service tests.
-- **Commits:** filled in after this commit
+- **Commits:** ed2fe03
 - **Looking back:** Too early to revisit.
 
 ## Anything else
