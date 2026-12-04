@@ -139,6 +139,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** f790924
 - **Looking back:** Too early to revisit.
 
+### D9. Keep the name and weekly hours in settings
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** The profile page still had a developer card. It asked for a name that settings already stores, and for the weekly hours.
+- **Options considered:** leave the hours on the profile; move the hours to settings and drop the card.
+- **Choice:** Settings holds the name and the weekly hours. The profile page is the skill list. Saving skills does not change the name or the hours.
+- **Why:** The user said the developer card does not belong on the profile. The name was already in settings, so only the hours had to move. The trade-off is that changing hours and changing a skill are two saves.
+- **Agent's role:** The user asked for this move. The agent made it.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Goals, paths, and the agent are later slices. Progress will attach to this account when that slice exists.

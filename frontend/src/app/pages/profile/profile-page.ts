@@ -45,21 +45,11 @@ export class ProfilePage {
   protected readonly notice = linkedSignal(() => this.session.notice());
   protected readonly query = signal('');
   protected readonly customName = signal('');
-  protected readonly displayName = linkedSignal(
-    () => this.session.profile()?.display_name ?? '',
-  );
-  protected readonly hoursPerWeek = linkedSignal(
-    () => (this.session.profile()?.weekly_minutes ?? 300) / 60,
-  );
   protected readonly drafts = linkedSignal(() =>
     (this.session.profile()?.skills ?? []).map((skill) => this.toDraft(skill.skill_id, skill)),
   );
 
-  protected readonly canSave = computed(() => {
-    const name = this.displayName().trim();
-    const hours = this.hoursPerWeek();
-    return !this.saving() && name.length > 0 && name.length <= 120 && hours >= 0.5 && hours <= 40;
-  });
+  protected readonly canSave = computed(() => !this.saving() && this.session.profile() !== null);
 
   protected readonly searchResults = computed(() => {
     const term = this.query().trim().toLowerCase();
@@ -79,17 +69,6 @@ export class ProfilePage {
 
   protected alreadyAdded(skillId: number): boolean {
     return this.drafts().some((draft) => draft.skillId === skillId);
-  }
-
-  protected onName(value: string): void {
-    this.displayName.set(value);
-    this.notice.set(null);
-  }
-
-  protected onHours(value: string): void {
-    const hours = Number(value);
-    this.hoursPerWeek.set(Number.isFinite(hours) ? hours : 0);
-    this.notice.set(null);
   }
 
   protected addCatalogSkill(skill: CatalogSkill): void {
@@ -178,14 +157,7 @@ export class ProfilePage {
     this.saving.set(true);
     this.error.set(null);
     this.notice.set(null);
-    const weeklyMinutes = Math.round(this.hoursPerWeek() * 60);
     try {
-      await firstValueFrom(
-        this.api.updateProfile(profileId, {
-          display_name: this.displayName().trim(),
-          weekly_minutes: weeklyMinutes,
-        }),
-      );
       await this.syncSkills(profileId);
       const fresh = await firstValueFrom(this.api.getProfile(profileId));
       this.session.setProfile(fresh);
@@ -253,6 +225,6 @@ export class ProfilePage {
         return 'The API is not reachable.';
       }
     }
-    return 'Check the name, the weekly hours, and the skills, then save again.';
+    return 'Check the skills, then save again.';
   }
 }

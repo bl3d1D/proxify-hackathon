@@ -1,8 +1,8 @@
 <header class="intro">
   <h1>Settings</h1>
   <p>
-    Change the name on your profile, or the email and password that open this account.
-    Skills stay on the profile page.
+    Change the name and the hours you can give each week, or the email and password that open
+    this account. Skills stay on the profile page.
   </p>
 </header>
 
@@ -15,6 +15,15 @@
       [maxlength]="120"
       [value]="displayName()"
       (changed)="displayName.set($event); error.set(null); notice.set(null)"
+    />
+    <app-field
+      label="Hours each week"
+      type="number"
+      [min]="0.5"
+      [max]="40"
+      [step]="0.5"
+      [value]="hoursPerWeek()"
+      (changed)="onHours($event)"
     />
 
     <h2>Sign-in</h2>

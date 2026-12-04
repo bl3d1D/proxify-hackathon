@@ -7,6 +7,7 @@ import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
 import { AuthService } from '../../services/auth/auth.service';
+import { ProfileService } from '../../services/profile/profile.service';
 import { SessionService } from '../../services/session/session.service';
 
 @Component({
@@ -17,10 +18,14 @@ import { SessionService } from '../../services/session/session.service';
 })
 export class SettingsPage {
   private readonly auth = inject(AuthService);
+  private readonly profiles = inject(ProfileService);
   private readonly session = inject(SessionService);
 
   protected readonly displayName = linkedSignal(
     () => this.session.profile()?.display_name ?? '',
+  );
+  protected readonly hoursPerWeek = linkedSignal(
+    () => (this.session.profile()?.weekly_minutes ?? 300) / 60,
   );
   protected readonly email = linkedSignal(() => this.session.user()?.email ?? '');
   protected readonly currentPassword = signal('');
@@ -36,7 +41,11 @@ export class SettingsPage {
 
   protected readonly canSave = computed(() => {
     const name = this.displayName().trim();
+    const hours = this.hoursPerWeek();
     if (this.saving() || name.length === 0 || name.length > 120) {
+      return false;
+    }
+    if (!Number.isFinite(hours) || hours < 0.5 || hours > 40) {
       return false;
     }
     if (this.needsPassword() && this.currentPassword().length === 0) {
@@ -48,6 +57,13 @@ export class SettingsPage {
     return true;
   });
 
+  protected onHours(value: string): void {
+    const hours = Number(value);
+    this.hoursPerWeek.set(Number.isFinite(hours) ? hours : 0);
+    this.error.set(null);
+    this.notice.set(null);
+  }
+
   protected async save(): Promise<void> {
     if (!this.canSave()) {
       return;
@@ -55,26 +71,55 @@ export class SettingsPage {
     this.saving.set(true);
     this.error.set(null);
     this.notice.set(null);
+    const profile = this.session.profile();
+    const user = this.session.user();
+    if (!profile || !user) {
+      this.saving.set(false);
+      return;
+    }
+    const name = this.displayName().trim();
+    const email = this.email().trim();
+    const minutes = Math.round(this.hoursPerWeek() * 60);
+    const nameChanged = name !== profile.display_name;
+    const emailChanged = email.toLowerCase() !== user.email;
+    const passwordChanged = this.newPassword().length > 0;
+    const hoursChanged = minutes !== profile.weekly_minutes;
     const body: {
-      display_name: string;
+      display_name?: string;
       email?: string;
       current_password?: string;
       new_password?: string;
-    } = { display_name: this.displayName().trim() };
-    const email = this.email().trim();
-    if (email.toLowerCase() !== (this.session.user()?.email ?? '')) {
+    } = {};
+    if (nameChanged) {
+      body.display_name = name;
+    }
+    if (emailChanged) {
       body.email = email;
     }
-    if (this.newPassword()) {
+    if (passwordChanged) {
       body.new_password = this.newPassword();
     }
     if (this.needsPassword()) {
       body.current_password = this.currentPassword();
     }
     try {
-      const updated = await firstValueFrom(this.auth.updateAccount(body));
-      this.session.setUser(updated.user);
-      this.session.setProfile(updated.profile);
+      let nextUser = user;
+      let nextProfile = profile;
+      if (nameChanged || emailChanged || passwordChanged) {
+        const updated = await firstValueFrom(this.auth.updateAccount(body));
+        nextUser = updated.user;
+        nextProfile = updated.profile;
+      }
+      if (hoursChanged) {
+        nextProfile = await firstValueFrom(
+          this.profiles.updateProfile(nextProfile.id, {
+            display_name: nextProfile.display_name,
+            weekly_minutes: minutes,
+          }),
+        );
+      }
+      this.session.setUser(nextUser);
+      this.session.setProfile(nextProfile);
       this.currentPassword.set('');
       this.newPassword.set('');
       this.notice.set('Account saved.');
