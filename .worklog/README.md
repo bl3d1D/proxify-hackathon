@@ -88,7 +88,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Creating a profile returns a key once. The API stores a hash. Later reads and changes must send that key. A wrong key is the same 404 as a missing profile. The UI has no profile switcher.
 - **Why:** A password system is still out of scope. Hiding the list would not stop a request that guesses an id. The trade-off is that clearing the browser key locks that profile out of this browser too.
 - **Agent's role:** The user required this isolation. The agent added the key, the tests, and removed the switcher.
-- **Commits:** filled in after this commit
+- **Commits:** 5f9f341
 - **Looking back:** Too early to revisit.
 
 ## Anything else
