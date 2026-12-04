@@ -53,7 +53,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Any interface is allowed. Putting transfer rules in TypeScript would make the judged code the home stack. Angular avoids the daily React codebase without moving logic out of Python.
 - **Agent's role:** The agent proposed a Python UI first, then a React UI. The Angular client and the Python boundary were chosen in review and the agent was told to follow that split.
 - **Commits:** a2a2181
-- **Looking back:** Too early to revisit.
 
 ### D2. Use synchronous SQLAlchemy sessions
 
@@ -65,7 +64,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** A blocking call inside `async def` stalls the event loop. Sync routes match SQLite and keep the tests free of an event-loop plugin. The trade-off is that a later LLM client must not pretend the database is async.
 - **Agent's role:** The agent recommended this and implemented it. It was kept after checking that the hackathon scores idiomatic Python more than an async style.
 - **Commits:** a2a2181
-- **Looking back:** Too early to revisit.
 
 ### D3. Treat the copied skill file as a closed tree and nothing more
 
@@ -77,7 +75,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Inventing edges would disagree with the official catalog and would be work the rubric cannot credit. A startup check means a bad copy cannot boot quietly.
 - **Agent's role:** The agent was instructed not to invent the schema. It added the closed-tree test and the blob check against the starter file.
 - **Commits:** a2a2181
-- **Looking back:** Too early to revisit.
 
 ### D4. Give each profile a secret the browser keeps
 
@@ -101,7 +98,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The account is what they can type again later. The token tells the API which account is calling, and it cannot open another account's profile. The trade-off is a local JWT secret until a deployment sets `JWT_SECRET`.
 - **Agent's role:** The user asked for a register and login form and JWT. The agent replaced the browser key with that account.
 - **Commits:** eebd283
-- **Looking back:** Too early to revisit.
 
 ### D6. Split the Angular client into services, components, and pages
 
@@ -113,7 +109,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Goals and the learning path need a place to land without mixing API calls into the screen. The trade-off is more files for a still-small screen.
 - **Agent's role:** The user asked for this split. The agent moved the files and added the service tests.
 - **Commits:** ed2fe03
-- **Looking back:** Too early to revisit.
 
 ### D7. Put the signed-in app in a sidebar
 
@@ -125,7 +120,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The skill profile and the private account are different jobs. A route list is where later pages attach. The trade-off is a second screen before the learning path exists.
 - **Agent's role:** The user supplied the logo and asked for the sidebar and settings. The agent built them.
 - **Commits:** 5415856
-- **Looking back:** Too early to revisit.
 
 ### D8. Scroll the page, not the sidebar
 
@@ -137,7 +131,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The account already keeps the profile, so the side card was in the way. A fixed sidebar keeps navigation and logout in place while a long profile scrolls. The trade-off is that a phone cannot give the sidebar the full screen and still show the page.
 - **Agent's role:** The user asked for this layout. The agent built it.
 - **Commits:** f790924
-- **Looking back:** Too early to revisit.
 
 ### D9. Keep the name and weekly hours in settings
 
@@ -149,7 +142,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The user said the developer card does not belong on the profile. The name was already in settings, so only the hours had to move. The trade-off is that changing hours and changing a skill are two saves.
 - **Agent's role:** The user asked for this move. The agent made it.
 - **Commits:** 8339114
-- **Looking back:** Too early to revisit.
 
 ### D10. Classify the gap only from parent links
 
@@ -161,7 +153,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** D3 forbids inventing edges. The parent link is the only relationship the file has. The trade-off is that a role name does not imply skills by itself. The person picks the skills the goal needs.
 - **Agent's role:** The approved plan specified these classes. The agent implemented them on the account from D5.
 - **Commits:** 784469e
-- **Looking back:** Too early to revisit.
 
 ### D11. Start on the goal, in two steps
 
@@ -173,7 +164,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The user said the profile link does not make sense, and asked for the current stack and the goal as steps with one save. The trade-off is that name and hours stay on Settings, and there is no separate page for skills.
 - **Agent's role:** The user asked for this flow. The agent built it.
 - **Commits:** 4bc1dee
-- **Looking back:** Too early to revisit.
 
 ### D12. Require a current stack, and do not suggest this product's stack
 
@@ -185,8 +175,18 @@ The first command should list the commits for that decision. The second should s
 - **Why:** The user asked for both. The trade-off is that a person who does use Angular or Python types the name instead of tapping a shortcut.
 - **Agent's role:** The user asked for this. The agent made it.
 - **Commits:** 1569c31
-- **Looking back:** Too early to revisit.
+
+### D13. Close the steps and show the map
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** After save, the steps stayed on screen and the result was separate lists.
+- **Options considered:** leave the steps above those lists; close the steps and show one ordered map.
+- **Choice:** Save hides the steps. The map is the order to learn, a parent before the skill that needs it. Add new goal opens the steps again for more current skills and another goal, on the same map.
+- **Why:** The user asked for the steps to close, a button for another goal, and a map to follow.
+- **Agent's role:** The user asked for this. The agent built it.
+- **Commits:** filled in after this commit
 
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page: the current stack is stored on that profile, and the stack to learn is the goal. Paths and the agent are later slices. Progress will attach to this account when that slice exists.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page. After save, the map is the order to learn. A later slice still adds the schedule and progress. Progress will attach to this account when that slice exists.

@@ -6,8 +6,9 @@ import { Button } from '../../components/button/button';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
+import { MapStop, SkillMap } from '../../components/skill-map/skill-map';
 import { Steps } from '../../components/steps/steps';
-import { GapAnalysis, GapItem, Goal, GoalKind, GoalSkillWrite } from '../../services/goal/goal.models';
+import { GapAnalysis, GoalKind, GoalSkillWrite } from '../../services/goal/goal.models';
 import { GoalService } from '../../services/goal/goal.service';
 import {
   CatalogSkill,
@@ -34,9 +35,14 @@ interface TargetDraft {
   required: Proficiency;
 }
 
+interface SavedPath {
+  title: string;
+  analysis: GapAnalysis;
+}
+
 @Component({
   selector: 'app-goal-page',
-  imports: [Button, Card, Field, Notice, Steps],
+  imports: [Button, Card, Field, Notice, SkillMap, Steps],
   templateUrl: './goal-page.html',
   styleUrl: './goal-page.css',
 })
@@ -47,11 +53,12 @@ export class GoalPage {
 
   protected readonly stepLabels = ['Current stack', 'What you want'];
   protected readonly proficiencies = PROFICIENCIES;
+  protected readonly drafting = signal(true);
+  protected readonly paths = signal<SavedPath[]>([]);
   protected readonly step = signal(0);
   protected readonly furthest = signal(0);
   protected readonly heldQuery = signal('');
   protected readonly goalQuery = signal('');
-  protected readonly gapQuery = signal('');
   protected readonly customHeld = signal('');
   protected readonly customExtra = signal('');
   protected readonly stackPresetId = signal<string | null>(null);
@@ -59,7 +66,6 @@ export class GoalPage {
   protected readonly extraTargets = signal<TargetDraft[]>([]);
   protected readonly goalId = signal<number | null>(null);
   protected readonly storedKind = signal<GoalKind>('project');
-  protected readonly analysis = signal<GapAnalysis | null>(null);
   protected readonly edited = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -70,16 +76,39 @@ export class GoalPage {
 
   protected readonly heldResults = computed(() => this.matchCatalog(this.heldQuery()));
   protected readonly goalResults = computed(() => this.matchCatalog(this.goalQuery()));
-  protected readonly gapResults = computed(() => {
-    const taken = new Set(this.includedSkillIds());
-    return this.matchCatalog(this.gapQuery()).filter((skill) => !taken.has(skill.id));
-  });
 
   protected readonly canSave = computed(
     () => !this.busy() && this.session.profile() !== null && this.stackTargets().length > 0,
   );
   protected readonly reachable = computed(() => (this.held().length === 0 ? 0 : this.furthest()));
-  protected readonly shownGap = computed(() => (this.edited() ? null : this.analysis()));
+  protected readonly hereNames = computed(() =>
+    (this.session.profile()?.skills ?? []).map(
+      (skill) => skill.skill_name ?? skill.custom_name ?? 'Skill',
+    ),
+  );
+  protected readonly goalTitles = computed(() => this.paths().map((path) => path.title));
+  protected readonly mapStops = computed(() => {
+    const seen = new Set<string>();
+    const stops: MapStop[] = [];
+    for (const path of this.paths()) {
+      for (const item of [...path.analysis.missing, ...path.analysis.refresh]) {
+        const key = item.skill_id === null ? `custom:${item.name}` : String(item.skill_id);
+        if (seen.has(key)) {
+          continue;
+        }
+        seen.add(key);
+        stops.push({
+          key,
+          name: item.name,
+          kind: this.transferLabel(item.transfer),
+          reason: item.reason,
+          skillId: item.skill_id,
+          analysisId: path.analysis.id,
+        });
+      }
+    }
+    return stops;
+  });
 
   constructor() {
     void this.load();
@@ -90,6 +119,23 @@ export class GoalPage {
       return;
     }
     this.step.set(index);
+  }
+
+  protected startNewGoal(): void {
+    this.drafting.set(true);
+    this.step.set(0);
+    this.furthest.set(this.held().length > 0 ? 1 : 0);
+    this.goalId.set(null);
+    this.storedKind.set('project');
+    this.stackPresetId.set(null);
+    this.stackTargets.set([]);
+    this.extraTargets.set([]);
+    this.heldQuery.set('');
+    this.goalQuery.set('');
+    this.customHeld.set('');
+    this.customExtra.set('');
+    this.error.set(null);
+    this.notice.set(null);
   }
 
   protected next(): void {
@@ -254,10 +300,16 @@ export class GoalPage {
       await this.syncHeld(profileId);
       const fresh = await firstValueFrom(this.profiles.getProfile(profileId));
       this.session.setProfile(fresh);
-      await this.saveGoal(profileId);
+      const saved = await this.saveGoal(profileId);
+      this.paths.update((paths) => [
+        ...paths.filter((path) => path.analysis.goal_id !== saved.analysis.goal_id),
+        saved,
+      ]);
+      this.goalId.set(null);
+      this.drafting.set(false);
       this.edited.set(false);
-      this.notice.set('Saved. This is the gap between the stack you use and the one you want.');
-      setTimeout(() => document.getElementById('gap')?.scrollIntoView({ block: 'start' }));
+      this.notice.set('Saved. Follow the map from the top.');
+      setTimeout(() => document.getElementById('map')?.scrollIntoView({ block: 'start' }));
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {
@@ -265,32 +317,19 @@ export class GoalPage {
     }
   }
 
-  protected async removeGapSkill(skillId: number): Promise<void> {
-    const analysis = this.analysis();
-    if (!analysis) {
+  protected async removeStop(stop: MapStop): Promise<void> {
+    if (stop.skillId === null) {
       return;
     }
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.analysis.set(await firstValueFrom(this.goals.removeSkill(analysis.id, skillId)));
-    } catch (error) {
-      this.error.set(this.readError(error));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected async addGapSkill(skill: CatalogSkill): Promise<void> {
-    const analysis = this.analysis();
-    if (!analysis) {
-      return;
-    }
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      this.analysis.set(await firstValueFrom(this.goals.addSkill(analysis.id, skill.id)));
-      this.gapQuery.set('');
+      const updated = await firstValueFrom(this.goals.removeSkill(stop.analysisId, stop.skillId));
+      this.paths.update((paths) =>
+        paths.map((path) =>
+          path.analysis.id === stop.analysisId ? { ...path, analysis: updated } : path,
+        ),
+      );
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {
@@ -319,10 +358,6 @@ export class GoalPage {
       default:
         return transfer;
     }
-  }
-
-  protected trackItem(item: GapItem): string {
-    return item.skill_id === null ? `custom:${item.name}` : String(item.skill_id);
   }
 
   private markEdited(): void {
@@ -355,16 +390,6 @@ export class GoalPage {
 
   private toTarget(skill: CatalogSkill): TargetDraft {
     return { skillId: skill.id, customName: null, name: skill.name, required: 'beginner' };
-  }
-
-  private includedSkillIds(): number[] {
-    const gap = this.analysis();
-    if (!gap) {
-      return [];
-    }
-    return [...gap.missing, ...gap.refresh, ...gap.skip, ...gap.transferable, ...gap.unrelated]
-      .map((item) => item.skill_id)
-      .filter((skillId): skillId is number => skillId !== null);
   }
 
   private goalSkillWrites(): GoalSkillWrite[] {
@@ -426,7 +451,7 @@ export class GoalPage {
     }
   }
 
-  private async saveGoal(profileId: number): Promise<void> {
+  private async saveGoal(profileId: number): Promise<SavedPath> {
     const skills = this.goalSkillWrites();
     const kind: GoalKind = skills.length === 1 && skills[0].skill_id !== null ? 'stack' : 'project';
     const body = { title: this.goalTitle(), kind, description: this.goalDescription() };
@@ -446,7 +471,10 @@ export class GoalPage {
       await firstValueFrom(this.goals.replaceSkills(goalId, skills));
     }
     this.storedKind.set(kind);
-    this.analysis.set(await firstValueFrom(this.goals.analyze(goalId)));
+    return {
+      title: body.title,
+      analysis: await firstValueFrom(this.goals.analyze(goalId)),
+    };
   }
 
   private async load(): Promise<void> {
@@ -456,67 +484,29 @@ export class GoalPage {
     }
     try {
       const goals = await firstValueFrom(this.goals.list(profileId));
-      const goal = goals[0];
-      if (!goal || this.edited()) {
+      const saved: SavedPath[] = [];
+      for (const goal of goals) {
+        try {
+          saved.push({
+            title: goal.title,
+            analysis: await firstValueFrom(this.goals.latest(goal.id)),
+          });
+        } catch (error) {
+          if (!(error instanceof HttpErrorResponse) || error.status !== 404) {
+            throw error;
+          }
+        }
+      }
+      if (this.edited()) {
         return;
       }
-      this.applyGoal(goal);
-      if (this.held().length > 0) {
-        this.furthest.set(1);
-      }
-      try {
-        this.analysis.set(await firstValueFrom(this.goals.latest(goal.id)));
-      } catch (error) {
-        if (!(error instanceof HttpErrorResponse) || error.status !== 404) {
-          this.error.set(this.readError(error));
-        }
+      this.paths.set(saved);
+      if (saved.length > 0) {
+        this.drafting.set(false);
       }
     } catch (error) {
       this.error.set(this.readError(error));
     }
-  }
-
-  private applyGoal(goal: Goal): void {
-    this.goalId.set(goal.id);
-    this.storedKind.set(goal.kind);
-    const marker = this.readMarker(goal.description);
-    this.stackPresetId.set(marker.presetId);
-    const preset = this.session.presets().find((item) => item.id === marker.presetId);
-    const stackIds = preset
-      ? new Set(preset.skill_ids)
-      : marker.stackIds
-        ? new Set(marker.stackIds)
-        : null;
-    const stack: TargetDraft[] = [];
-    const extra: TargetDraft[] = [];
-    for (const skill of goal.skills) {
-      const draft: TargetDraft = {
-        skillId: skill.skill_id,
-        customName: skill.custom_name,
-        name: skill.name,
-        required: skill.required_proficiency,
-      };
-      const inStack =
-        stackIds === null ? skill.skill_id !== null : skill.skill_id !== null && stackIds.has(skill.skill_id);
-      (inStack ? stack : extra).push(draft);
-    }
-    this.stackTargets.set(stack);
-    this.extraTargets.set(extra);
-  }
-
-  private readMarker(description: string): { presetId: string | null; stackIds: number[] | null } {
-    if (description.startsWith('stack:preset:')) {
-      return { presetId: description.slice('stack:preset:'.length), stackIds: null };
-    }
-    if (description.startsWith('stack:ids:')) {
-      const stackIds = description
-        .slice('stack:ids:'.length)
-        .split(',')
-        .map((part) => Number(part))
-        .filter((skillId) => Number.isInteger(skillId));
-      return { presetId: null, stackIds };
-    }
-    return { presetId: null, stackIds: null };
   }
 
   private readError(error: unknown): string {

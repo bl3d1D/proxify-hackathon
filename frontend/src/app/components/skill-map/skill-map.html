@@ -1,0 +1,37 @@
+<section class="map" aria-label="Learning map">
+  <div class="here">
+    <p class="kicker">You are here</p>
+    @if (here().length === 0) {
+      <p class="empty">No skills on the current stack yet.</p>
+    } @else {
+      <ul class="chips">
+        @for (name of here(); track name) {
+          <li>{{ name }}</li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (stops().length === 0) {
+    <p class="empty done">Nothing new to learn. The skills on this goal are already covered.</p>
+  } @else {
+    <ol class="stops">
+      @for (stop of stops(); track stop.key) {
+        <li>
+          <span class="rail" aria-hidden="true"></span>
+          <span class="index">{{ $index + 1 }}</span>
+          <div class="stop">
+            <div>
+              <p class="name">{{ stop.name }}</p>
+              <p class="kind">{{ stop.kind }}</p>
+              <p class="reason">{{ stop.reason }}</p>
+            </div>
+            @if (stop.skillId !== null) {
+              <app-button variant="danger" (click)="remove.emit(stop)">Remove</app-button>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

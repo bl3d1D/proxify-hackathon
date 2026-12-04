@@ -1,23 +1,38 @@
 <header class="intro">
-  <h1>Where you are going</h1>
-  <p>
-    Two steps. First the stack you use now. Then the stack you want to learn, and any skills you
-    might want along the way. Save at the end.
-  </p>
+  @if (drafting()) {
+    <h1>Where you are going</h1>
+    <p>
+      Two steps. First the stack you use now. Then the stack you want to learn, and any skills you
+      might want along the way. Save at the end.
+    </p>
+  } @else {
+    <div class="map-head">
+      <div>
+        <h1>The map to follow</h1>
+        <p>Learn these in order. A parent comes before the skill that needs it.</p>
+      </div>
+      <app-button variant="primary" (click)="startNewGoal()">Add new goal</app-button>
+    </div>
+    @if (goalTitles().length > 0) {
+      <p class="titles">{{ goalTitles().join(' · ') }}</p>
+    }
+  }
 </header>
 
-<app-steps
-  [labels]="stepLabels"
-  [current]="step()"
-  [furthest]="reachable()"
-  (chosen)="goTo($event)"
-/>
+@if (drafting()) {
+  <app-steps
+    [labels]="stepLabels"
+    [current]="step()"
+    [furthest]="reachable()"
+    (chosen)="goTo($event)"
+  />
+}
 
 @if (notice(); as message) {
   <app-notice tone="ok">{{ message }}</app-notice>
 }
 
-@if (step() === 0) {
+@if (drafting() && step() === 0) {
   <app-card>
     <h2>The stack you use now</h2>
     <p class="hint">
@@ -85,7 +100,7 @@
       <p class="hint">Add the stack you use now. Next stays off until that list has a skill.</p>
     }
   </app-card>
-} @else {
+} @else if (drafting()) {
   <app-card>
     <h2>The stack you want to learn</h2>
     <p class="hint">Search the catalog and add the skills that stack should include.</p>
@@ -200,90 +215,12 @@
   </app-card>
 }
 
-@if (step() === 0 && error(); as message) {
+@if (drafting() && step() === 0 && error(); as message) {
   <app-notice tone="danger">{{ message }}</app-notice>
 }
 
-@if (shownGap(); as gap) {
-  @if (!gap.fresh) {
-    <p class="stale">Your skills or this goal changed since this gap was found.</p>
-  }
-
-  <section class="group" id="gap">
-    <h2>Missing</h2>
-    @if (gap.missing.length === 0) {
-      <p class="empty">Nothing is missing for this goal.</p>
-    } @else {
-      <ul class="items">
-        @for (item of gap.missing; track trackItem(item)) {
-          <li>
-            <div>
-              <p class="name">{{ item.name }}</p>
-              <p class="tag">{{ transferLabel(item.transfer) }}</p>
-              <p class="reason">{{ item.reason }}</p>
-            </div>
-            @if (item.skill_id !== null) {
-              <app-button variant="danger" (click)="removeGapSkill(item.skill_id)">Remove</app-button>
-            }
-          </li>
-        }
-      </ul>
-    }
-  </section>
-
-  @if (gap.refresh.length > 0) {
-    <section class="group">
-      <h2>Refresh</h2>
-      <ul class="items">
-        @for (item of gap.refresh; track trackItem(item)) {
-          <li>
-            <div>
-              <p class="name">{{ item.name }}</p>
-              <p class="reason">{{ item.reason }}</p>
-            </div>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  @if (gap.skip.length > 0) {
-    <section class="group">
-      <h2>Already covered</h2>
-      <ul class="items">
-        @for (item of gap.skip; track trackItem(item)) {
-          <li>
-            <div>
-              <p class="name">{{ item.name }}</p>
-              <p class="reason">{{ item.reason }}</p>
-            </div>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  <app-card>
-    <h2>Add a skill to this gap</h2>
-    <p class="hint">This does not add a row to the catalog. It only changes this analysis.</p>
-    <app-field
-      label="Search the catalog"
-      placeholder="Docker, SQL…"
-      [value]="gapQuery()"
-      (changed)="gapQuery.set($event)"
-    />
-    <ul class="results">
-      @for (skill of gapResults(); track skill.id) {
-        <li>
-          <app-button variant="quiet" [block]="true" (click)="addGapSkill(skill)">
-            Add {{ skill.name }}
-          </app-button>
-        </li>
-      } @empty {
-        @if (gapQuery().trim()) {
-          <li class="empty">That skill is already in this gap, or it is not in the catalog.</li>
-        }
-      }
-    </ul>
-  </app-card>
+@if (!drafting()) {
+  <div id="map">
+    <app-skill-map [here]="hereNames()" [stops]="mapStops()" (remove)="removeStop($event)" />
+  </div>
 }
