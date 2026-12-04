@@ -1,8 +1,8 @@
 """Runtime settings.
 
-Values come from the environment or a local ``.env`` file. Nothing here is a
-secret in this slice. The skill file path defaults to the copied starter
-catalog at the repository root.
+Values come from the environment or a local ``.env`` file. The skill file path
+defaults to the copied starter catalog at the repository root. ``jwt_secret``
+signs login tokens. Override it outside this local app.
 """
 
 from functools import lru_cache
@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     database_url: str = Field(default_factory=default_database_url)
     skills_path: Path = Field(default_factory=default_skills_path)
     cors_origins: str = "http://127.0.0.1:4217,http://localhost:4217"
+    jwt_secret: str = "local-dev-only-metamorphosis-jwt"
+    jwt_ttl_hours: int = 24 * 14
 
     @property
     def cors_origin_list(self) -> list[str]:

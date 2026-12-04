@@ -4,23 +4,92 @@
       <p class="text-xs font-semibold tracking-[0.16em] text-copper uppercase">Metamorphosis AI</p>
       <h1 class="mt-2 font-serif text-4xl text-ink sm:text-5xl">What you already know</h1>
       <p class="mt-3 max-w-xl text-base leading-relaxed text-muted">
-        You don't need to start from zero. This profile stores your skills, how strong they are,
-        and how much time you can give each week. The goal and the learning path come after this.
+        @if (accountEmail()) {
+          You don't need to start from zero. This profile stores your skills, how strong they are,
+          and how much time you can give each week. The goal and the learning path come after this.
+        } @else {
+          Create an account or sign in. The skills you add stay with that account, so you can
+          continue later.
+        }
       </p>
     </div>
-    <button
-      type="button"
-      class="self-start rounded-full border border-line bg-card px-4 py-2 text-sm text-ink hover:border-ink"
-      (click)="startNew()"
-    >
-      New profile
-    </button>
+    @if (accountEmail(); as email) {
+      <div class="flex items-center gap-3 self-start">
+        <p class="text-sm text-muted">{{ email }}</p>
+        <button
+          type="button"
+          class="rounded-full border border-line bg-card px-4 py-2 text-sm text-ink hover:border-ink"
+          (click)="logout()"
+        >
+          Log out
+        </button>
+      </div>
+    }
   </header>
 
   @if (loading()) {
     <p class="rounded-2xl border border-line bg-card px-5 py-4 text-muted" role="status">
       Loading the skill catalog…
     </p>
+  } @else if (!accountEmail()) {
+    <section class="mx-auto max-w-md rounded-2xl border border-line bg-card p-5 shadow-sm">
+      <h2 class="font-serif text-2xl">
+        {{ mode() === 'register' ? 'Create an account' : 'Sign in' }}
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted">
+        Your profile stays with this account, so you can sign in and continue later.
+      </p>
+      <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); submitAuth()">
+        <label class="block text-sm">
+          <span class="text-muted">Email</span>
+          <input
+            class="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 outline-none focus:border-pine"
+            type="email"
+            autocomplete="email"
+            [value]="email()"
+            (input)="onEmail($event)"
+            placeholder="you@example.com"
+          />
+        </label>
+        <label class="block text-sm">
+          <span class="text-muted">Password</span>
+          <input
+            class="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 outline-none focus:border-pine"
+            type="password"
+            [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+            [value]="password()"
+            (input)="onPassword($event)"
+            placeholder="At least 8 characters"
+          />
+        </label>
+        @if (mode() === 'register') {
+          <label class="block text-sm">
+            <span class="text-muted">Name</span>
+            <input
+              class="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 outline-none focus:border-pine"
+              [value]="displayName()"
+              (input)="onName($event)"
+              maxlength="120"
+              autocomplete="name"
+              placeholder="How should we address you?"
+            />
+          </label>
+        }
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-pine px-4 py-3 text-sm font-semibold text-white disabled:bg-line disabled:text-muted"
+          [disabled]="!canSubmitAuth()"
+        >
+          {{ signingIn() ? 'Please wait…' : mode() === 'register' ? 'Create account' : 'Sign in' }}
+        </button>
+      </form>
+      <button type="button" class="mt-4 text-sm text-pine hover:underline" (click)="toggleMode()">
+        {{ mode() === 'register' ? 'Already have an account? Sign in' : 'New here? Create an account' }}
+      </button>
+      @if (error(); as message) {
+        <p class="mt-3 text-sm text-danger" role="alert">{{ message }}</p>
+      }
+    </section>
   } @else {
     <div class="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
       <section class="space-y-6">
@@ -52,11 +121,7 @@
             </label>
           </div>
           <p class="mt-3 text-sm text-muted">
-            @if (profileId()) {
-              This browser holds the only key for this profile. Another browser cannot open it.
-            } @else {
-              Saving creates a profile and keeps the key in this browser only.
-            }
+            This profile stays on your account. Sign in later to pick up where you left off.
           </p>
         </form>
 

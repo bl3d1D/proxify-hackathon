@@ -19,6 +19,12 @@ class ProfileRepository:
         )
         return self._session.scalar(statement)
 
+    def get_for_user(self, user_id: int) -> Profile | None:
+        statement = (
+            select(Profile).options(selectinload(Profile.skills)).where(Profile.user_id == user_id)
+        )
+        return self._session.scalar(statement)
+
     def get_skill(self, profile_id: int, row_id: int) -> ProfileSkill | None:
         statement = select(ProfileSkill).where(
             ProfileSkill.id == row_id,

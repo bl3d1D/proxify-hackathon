@@ -33,5 +33,20 @@ class DuplicateProfileSkill(AppError):
     detail = "That skill is already on the profile."
 
 
+class NotAuthenticated(AppError):
+    status_code = 401
+    detail = "Sign in to continue."
+
+
+class InvalidCredentials(AppError):
+    status_code = 401
+    detail = "Email or password is wrong."
+
+
+class EmailTaken(AppError):
+    status_code = 409
+    detail = "An account with that email already exists."
+
+
 class CatalogError(Exception):
     """The copied skill file is not a usable tree. Startup stops."""

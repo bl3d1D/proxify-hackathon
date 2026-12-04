@@ -2,23 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import {
-  CatalogSkill,
-  CreatedProfile,
-  Proficiency,
-  Profile,
-  ProfileSkill,
-  SkillPreset,
-} from './profile.models';
+import { AuthService } from '../auth/auth.service';
+import { CatalogSkill, Proficiency, Profile, ProfileSkill, SkillPreset } from './profile.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
   private readonly http = inject(HttpClient);
-  private accessToken: string | null = null;
-
-  useToken(token: string | null): void {
-    this.accessToken = token;
-  }
+  private readonly auth = inject(AuthService);
 
   skills(): Observable<CatalogSkill[]> {
     return this.http.get<CatalogSkill[]>('/api/skills');
@@ -30,10 +20,6 @@ export class ProfileService {
 
   getProfile(id: number): Observable<Profile> {
     return this.http.get<Profile>(`/api/profiles/${id}`, this.options());
-  }
-
-  createProfile(body: { display_name: string; weekly_minutes: number }): Observable<CreatedProfile> {
-    return this.http.post<CreatedProfile>('/api/profiles', body);
   }
 
   updateProfile(
@@ -72,9 +58,10 @@ export class ProfileService {
   }
 
   private options(): { headers?: { Authorization: string } } {
-    if (!this.accessToken) {
+    const token = this.auth.token();
+    if (!token) {
       return {};
     }
-    return { headers: { Authorization: `Bearer ${this.accessToken}` } };
+    return { headers: { Authorization: `Bearer ${token}` } };
   }
 }

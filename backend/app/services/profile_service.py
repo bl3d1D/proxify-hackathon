@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.core.access import hash_owner_token, new_owner_token, token_matches
 from app.core.exceptions import (
     DuplicateProfileSkill,
     ProfileNotFound,
@@ -21,16 +20,12 @@ from app.models.profile import Profile, ProfileSkill
 from app.repositories.profile_repository import ProfileRepository
 from app.schemas.profile import (
     Proficiency,
-    ProfileCreate,
-    ProfileCreated,
     ProfileRead,
     ProfileSkillCreate,
     ProfileSkillRead,
     ProfileSkillUpdate,
     ProfileUpdate,
 )
-
-_MISSING_TOKEN_HASH = hash_owner_token("missing-profile")
 
 
 class ProfileService:
@@ -39,32 +34,24 @@ class ProfileService:
         self._catalog = catalog
         self._profiles = ProfileRepository(session)
 
-    def create(self, data: ProfileCreate) -> ProfileCreated:
-        now = datetime.now(UTC)
-        token, token_hash = new_owner_token()
-        profile = Profile(
-            display_name=data.display_name,
-            weekly_minutes=data.weekly_minutes,
-            owner_token_hash=token_hash,
-            created_at=now,
-            updated_at=now,
-        )
-        self._profiles.add(profile)
-        return ProfileCreated(**self._read(profile).model_dump(), access_token=token)
+    def get(self, profile_id: int, user_id: int) -> ProfileRead:
+        return self._read(self._require(profile_id, user_id))
 
-    def get(self, profile_id: int, token: str) -> ProfileRead:
-        return self._read(self._require(profile_id, token))
-
-    def update(self, profile_id: int, token: str, data: ProfileUpdate) -> ProfileRead:
-        profile = self._require(profile_id, token)
+    def update(self, profile_id: int, user_id: int, data: ProfileUpdate) -> ProfileRead:
+        profile = self._require(profile_id, user_id)
         profile.display_name = data.display_name
         profile.weekly_minutes = data.weekly_minutes
         profile.updated_at = datetime.now(UTC)
         self._session.flush()
         return self._read(profile)
 
-    def add_skill(self, profile_id: int, token: str, data: ProfileSkillCreate) -> ProfileSkillRead:
-        profile = self._require(profile_id, token)
+    def add_skill(
+        self,
+        profile_id: int,
+        user_id: int,
+        data: ProfileSkillCreate,
+    ) -> ProfileSkillRead:
+        profile = self._require(profile_id, user_id)
         self._ensure_new(profile_id, data)
         now = datetime.now(UTC)
         row = ProfileSkill(
@@ -84,11 +71,11 @@ class ProfileService:
     def update_skill(
         self,
         profile_id: int,
-        token: str,
+        user_id: int,
         row_id: int,
         data: ProfileSkillUpdate,
     ) -> ProfileSkillRead:
-        profile = self._require(profile_id, token)
+        profile = self._require(profile_id, user_id)
         row = self._profiles.get_skill(profile_id, row_id)
         if row is None:
             raise ProfileSkillNotFound()
@@ -100,8 +87,8 @@ class ProfileService:
         self._session.flush()
         return self._skill_read(row)
 
-    def remove_skill(self, profile_id: int, token: str, row_id: int) -> None:
-        profile = self._require(profile_id, token)
+    def remove_skill(self, profile_id: int, user_id: int, row_id: int) -> None:
+        profile = self._require(profile_id, user_id)
         row = self._profiles.get_skill(profile_id, row_id)
         if row is None:
             raise ProfileSkillNotFound()
@@ -109,10 +96,9 @@ class ProfileService:
         profile.updated_at = datetime.now(UTC)
         self._session.flush()
 
-    def _require(self, profile_id: int, token: str) -> Profile:
+    def _require(self, profile_id: int, user_id: int) -> Profile:
         profile = self._profiles.get(profile_id)
-        token_hash = profile.owner_token_hash if profile is not None else _MISSING_TOKEN_HASH
-        if profile is None or not token_matches(token, token_hash):
+        if profile is None or profile.user_id != user_id:
             raise ProfileNotFound()
         return profile
 
@@ -127,6 +113,9 @@ class ProfileService:
             return
         if self._profiles.find_custom_skill(profile_id, data.custom_name) is not None:
             raise DuplicateProfileSkill()
+
+    def present(self, profile: Profile) -> ProfileRead:
+        return self._read(profile)
 
     def _read(self, profile: Profile) -> ProfileRead:
         return ProfileRead(

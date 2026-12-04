@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { AuthService } from '../auth/auth.service';
 import {
   CatalogSkill,
   DraftSkill,
@@ -12,24 +13,22 @@ import {
 } from './profile.models';
 import { ProfileService } from './profile.service';
 
-const STORAGE_KEY = 'metamorphosis.profile';
-const LEGACY_STORAGE_KEY = 'metamorphosis.profileId';
-
-interface StoredProfile {
-  id: number;
-  accessToken: string;
-}
-
 @Component({
   selector: 'app-profile-page',
   templateUrl: './profile-page.html',
 })
 export class ProfilePage {
   private readonly api = inject(ProfileService);
+  private readonly auth = inject(AuthService);
 
   protected readonly proficiencies = PROFICIENCIES;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
+  protected readonly signingIn = signal(false);
+  protected readonly mode = signal<'register' | 'login'>('register');
+  protected readonly email = signal('');
+  protected readonly password = signal('');
+  protected readonly accountEmail = signal<string | null>(null);
   protected readonly browsing = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
@@ -43,6 +42,18 @@ export class ProfilePage {
   protected readonly drafts = signal<DraftSkill[]>([]);
 
   private savedRowIds: number[] = [];
+
+  protected readonly canSubmitAuth = computed(() => {
+    const email = this.email().trim();
+    const password = this.password();
+    if (this.signingIn() || !email.includes('@') || !email.includes('.')) {
+      return false;
+    }
+    if (this.mode() === 'register') {
+      return password.length >= 8 && this.displayName().trim().length > 0;
+    }
+    return password.length > 0;
+  });
 
   protected readonly canSave = computed(() => {
     const name = this.displayName().trim();
@@ -80,6 +91,23 @@ export class ProfilePage {
 
   protected alreadyAdded(skillId: number): boolean {
     return this.drafts().some((draft) => draft.skillId === skillId);
+  }
+
+  protected onEmail(event: Event): void {
+    this.email.set(this.inputValue(event));
+    this.error.set(null);
+  }
+
+  protected onPassword(event: Event): void {
+    this.password.set(this.inputValue(event));
+    this.error.set(null);
+  }
+
+  protected toggleMode(): void {
+    this.mode.set(this.mode() === 'register' ? 'login' : 'register');
+    this.password.set('');
+    this.error.set(null);
+    this.notice.set(null);
   }
 
   protected onName(event: Event): void {
@@ -179,26 +207,59 @@ export class ProfilePage {
     this.notice.set(null);
   }
 
-  protected startNew(): void {
-    const hadProfile = this.profileId() !== null;
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
-    this.api.useToken(null);
+  protected logout(): void {
+    this.auth.clear();
+    this.accountEmail.set(null);
     this.profileId.set(null);
+    this.password.set('');
     this.displayName.set('');
     this.hoursPerWeek.set(5);
     this.drafts.set([]);
     this.savedRowIds = [];
-    this.notice.set(
-      hadProfile
-        ? 'This browser no longer has a key. The previous profile cannot be opened here.'
-        : null,
-    );
+    this.mode.set('login');
+    this.notice.set(null);
     this.error.set(null);
   }
 
+  protected async submitAuth(): Promise<void> {
+    if (!this.canSubmitAuth()) {
+      return;
+    }
+    this.signingIn.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    const email = this.email().trim();
+    const password = this.password();
+    try {
+      const result =
+        this.mode() === 'register'
+          ? await firstValueFrom(
+              this.auth.register({
+                email,
+                password,
+                display_name: this.displayName().trim(),
+              }),
+            )
+          : await firstValueFrom(this.auth.login({ email, password }));
+      this.auth.remember(result.access_token);
+      this.accountEmail.set(result.user.email);
+      this.password.set('');
+      this.applyProfile(result.profile);
+      this.notice.set(
+        this.mode() === 'register'
+          ? 'Account created. This profile is saved to it.'
+          : 'Signed in. This is the profile saved for your account.',
+      );
+    } catch (error) {
+      this.error.set(this.readError(error));
+    } finally {
+      this.signingIn.set(false);
+    }
+  }
+
   protected async save(): Promise<void> {
-    if (!this.canSave()) {
+    const profileId = this.profileId();
+    if (!this.canSave() || profileId === null) {
       return;
     }
     this.saving.set(true);
@@ -207,18 +268,11 @@ export class ProfilePage {
     const weeklyMinutes = Math.round(this.hoursPerWeek() * 60);
     const body = { display_name: this.displayName().trim(), weekly_minutes: weeklyMinutes };
     try {
-      let profileId = this.profileId();
-      if (profileId === null) {
-        const created = await firstValueFrom(this.api.createProfile(body));
-        profileId = created.id;
-        this.remember(created.id, created.access_token);
-      } else {
-        await firstValueFrom(this.api.updateProfile(profileId, body));
-      }
+      await firstValueFrom(this.api.updateProfile(profileId, body));
       await this.syncSkills(profileId);
       const fresh = await firstValueFrom(this.api.getProfile(profileId));
       this.applyProfile(fresh);
-      this.notice.set('Profile saved. Only this browser can open it.');
+      this.notice.set('Profile saved to your account.');
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {
@@ -236,11 +290,8 @@ export class ProfilePage {
       ]);
       this.catalog.set(skills);
       this.presets.set(presets);
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-      const stored = this.readStored();
-      if (stored) {
-        this.api.useToken(stored.accessToken);
-        await this.openStored(stored.id);
+      if (this.auth.token()) {
+        await this.restoreSession();
       }
     } catch {
       this.error.set('The API is not reachable. Start the Python server, then refresh this page.');
@@ -249,13 +300,20 @@ export class ProfilePage {
     }
   }
 
-  private async openStored(id: number): Promise<void> {
+  private async restoreSession(): Promise<void> {
     try {
-      const profile = await firstValueFrom(this.api.getProfile(id));
-      this.applyProfile(profile);
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-      this.error.set('This browser could not open its saved profile. Start a new one.');
+      const session = await firstValueFrom(this.auth.me());
+      this.accountEmail.set(session.user.email);
+      this.email.set(session.user.email);
+      this.applyProfile(session.profile);
+    } catch (error) {
+      this.auth.clear();
+      this.accountEmail.set(null);
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.error.set('Sign in again to open your profile.');
+        return;
+      }
+      throw error;
     }
   }
 
@@ -314,30 +372,6 @@ export class ProfilePage {
     }
   }
 
-  private remember(id: number, accessToken: string): void {
-    this.api.useToken(accessToken);
-    this.profileId.set(id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, accessToken }));
-  }
-
-  private readStored(): StoredProfile | null {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    try {
-      const parsed = JSON.parse(raw) as Partial<StoredProfile>;
-      if (typeof parsed.id !== 'number' || typeof parsed.accessToken !== 'string' || !parsed.accessToken) {
-        localStorage.removeItem(STORAGE_KEY);
-        return null;
-      }
-      return { id: parsed.id, accessToken: parsed.accessToken };
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-      return null;
-    }
-  }
-
   private inputValue(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
@@ -350,6 +384,9 @@ export class ProfilePage {
       }
       if (error.status === 0) {
         return 'The API is not reachable.';
+      }
+      if (error.status === 422 && !this.accountEmail()) {
+        return 'Use a real email, a password of at least 8 characters, and a name.';
       }
       return 'Check the name, the weekly hours, and the skills, then save again.';
     }

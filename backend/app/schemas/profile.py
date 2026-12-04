@@ -65,9 +65,3 @@ class ProfileRead(BaseModel):
     display_name: str
     weekly_minutes: int
     skills: list[ProfileSkillRead]
-
-
-class ProfileCreated(ProfileRead):
-    """Returned once, when the profile is created. Later reads do not include the key."""
-
-    access_token: str

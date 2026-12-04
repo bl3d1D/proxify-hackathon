@@ -31,10 +31,6 @@ export interface Profile {
   skills: ProfileSkill[];
 }
 
-export interface CreatedProfile extends Profile {
-  access_token: string;
-}
-
 export interface DraftSkill {
   rowId: number | null;
   skillId: number | null;

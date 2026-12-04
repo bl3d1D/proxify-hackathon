@@ -9,7 +9,7 @@ The skill catalog is the unchanged `skills.json` from the hackathon starter. The
 
 ## What works in this slice
 
-You can create a developer profile, set weekly learning time, and add skills from the catalog or a custom name the catalog does not list. Creating a profile returns a key once. This browser stores that key. The API stores only a hash of it, and every later read or change must send the key. Another browser cannot open the profile, and there is no list of other people. The profile itself stays in a local SQLite file. There is no password login.
+You create an account with an email and a password, then build a developer profile: weekly learning time, skills from the catalog, or a custom name the catalog does not list. Sign in later and the same profile comes back. The API stores a password hash and checks a JWT on every profile request. One account cannot open another account's profile. The data stays in a local SQLite file.
 
 Goals, gap analysis, the learning path, and the agent are not in this slice yet.
 
@@ -52,4 +52,4 @@ The tests use a temporary database and do not need an API key.
 
 ## Configuration
 
-Copy `backend/.env.example` to `backend/.env` only if you need to override the database path or CORS origins. Do not commit `.env`.
+Copy `backend/.env.example` to `backend/.env` only if you need to override the database path, CORS origins, or `JWT_SECRET`. Do not commit `.env`.

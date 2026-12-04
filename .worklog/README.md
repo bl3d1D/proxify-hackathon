@@ -89,8 +89,20 @@ The first command should list the commits for that decision. The second should s
 - **Why:** A password system is still out of scope. Hiding the list would not stop a request that guesses an id. The trade-off is that clearing the browser key locks that profile out of this browser too.
 - **Agent's role:** The user required this isolation. The agent added the key, the tests, and removed the switcher.
 - **Commits:** 5f9f341
+- **Looking back:** Replaced by D5. A key that lives in one browser cannot be typed in on a later visit.
+
+### D5. Save the profile on an account with JWT login
+
+- **When:** day 1
+- **Area:** data
+- **Context:** The browser key from D4 is gone if the person uses another browser or clears site data. They asked to return to the profile later.
+- **Options considered:** keep the browser key and also add accounts; a server session cookie; email, a password hash, and a JWT.
+- **Choice:** Register creates an account and its profile. Login checks the password hash and returns a JWT. Profile routes accept only that account's token. A wrong password and an unknown email return the same error.
+- **Why:** The account is what they can type again later. The token tells the API which account is calling, and it cannot open another account's profile. The trade-off is a local JWT secret until a deployment sets `JWT_SECRET`.
+- **Agent's role:** The user asked for a register and login form and JWT. The agent replaced the browser key with that account.
+- **Commits:** filled in after this commit
 - **Looking back:** Too early to revisit.
 
 ## Anything else
 
-A profile row is the user. There is no password. The browser stores the access key, and the database stores its hash. Goals, paths, and the agent are later slices.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Goals, paths, and the agent are later slices. Progress will attach to this account when that slice exists.

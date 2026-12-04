@@ -13,12 +13,24 @@ def _headers(token: str) -> dict[str, str]:
 
 
 def _create(client: TestClient, name: str = "Ada", weekly_minutes: int = 300) -> dict[str, object]:
-    response = client.post("/api/profiles", json=_profile(name, weekly_minutes))
+    email = "".join(character for character in name.lower() if character.isalnum()) or "user"
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"{email}@example.com",
+            "password": "correct-horse",
+            "display_name": name,
+            "weekly_minutes": weekly_minutes,
+        },
+    )
     assert response.status_code == 201
     body = response.json()
     assert isinstance(body["access_token"], str)
     assert body["access_token"]
-    return body
+    assert "password" not in body
+    profile = body["profile"]
+    profile["access_token"] = body["access_token"]
+    return profile
 
 
 def test_health_reports_the_copied_catalog(client: TestClient) -> None:
@@ -77,7 +89,8 @@ def test_a_profile_cannot_be_listed_or_opened_with_another_key(client: TestClien
     assert "Ada" not in denied.text
 
     missing_key = client.get(f"/api/profiles/{first['id']}")
-    assert missing_key.status_code == 404
+    assert missing_key.status_code == 401
+    assert "Ada" not in missing_key.text
 
     wrong_patch = client.patch(
         f"/api/profiles/{first['id']}",
@@ -95,9 +108,21 @@ def test_a_profile_cannot_be_listed_or_opened_with_another_key(client: TestClien
 
 
 def test_profile_validation_and_missing_profile(client: TestClient) -> None:
-    assert client.post("/api/profiles", json=_profile(" ", 300)).status_code == 422
-    assert client.post("/api/profiles", json=_profile("Ada", 10)).status_code == 422
-    assert client.get("/api/profiles/999", headers=_headers("not-a-real-key")).status_code == 404
+    blank = {
+        "email": "ada@example.com",
+        "password": "correct-horse",
+        "display_name": " ",
+        "weekly_minutes": 300,
+    }
+    short_week = {
+        "email": "ada@example.com",
+        "password": "correct-horse",
+        "display_name": "Ada",
+        "weekly_minutes": 10,
+    }
+    assert client.post("/api/auth/register", json=blank).status_code == 422
+    assert client.post("/api/auth/register", json=short_week).status_code == 422
+    assert client.get("/api/profiles/999", headers=_headers("not-a-real-key")).status_code == 401
 
 
 def test_catalog_skill_lifecycle(client: TestClient) -> None:
