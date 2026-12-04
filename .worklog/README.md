@@ -160,7 +160,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** A parent is a prerequisite. A sibling is not. React.js toward Angular is related, because they share JavaScript and are not the same skill. JavaScript against Python is unrelated. Added and removed skills are stored on that analysis, not as new catalog rows.
 - **Why:** D3 forbids inventing edges. The parent link is the only relationship the file has. The trade-off is that a role name does not imply skills by itself. The person picks the skills the goal needs.
 - **Agent's role:** The approved plan specified these classes. The agent implemented them on the account from D5.
-- **Commits:** filled in after this commit
+- **Commits:** 784469e
 - **Looking back:** Too early to revisit.
 
 ## Anything else
