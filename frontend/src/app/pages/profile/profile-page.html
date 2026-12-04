@@ -1,12 +1,12 @@
-<header class="mb-6">
-  <h1 class="font-serif text-4xl text-ink sm:text-5xl">What you already know</h1>
-  <p class="mt-3 max-w-xl text-base leading-relaxed text-muted">
-    You don't need to start from zero. This profile stores your skills, how strong they are, and
-    how much time you can give each week. The goal and the learning path come after this.
-  </p>
-</header>
+<div class="page">
+  <header class="mb-6">
+    <h1 class="font-serif text-4xl text-ink sm:text-5xl">What you already know</h1>
+    <p class="mt-3 max-w-xl text-base leading-relaxed text-muted">
+      You don't need to start from zero. This profile stores your skills, how strong they are, and
+      how much time you can give each week. The goal and the learning path come after this.
+    </p>
+  </header>
 
-<div class="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
   <section class="space-y-6">
     <app-card>
       <h2 class="font-serif text-2xl">Developer</h2>
@@ -92,67 +92,67 @@
         <app-button class="self-end" type="submit" variant="ink">Add</app-button>
       </form>
     </app-card>
-  </section>
 
-  <app-card [sticky]="true">
-    <div class="flex items-baseline justify-between gap-3">
-      <h2 class="font-serif text-2xl">On this profile</h2>
-      <span class="text-sm text-muted">{{ drafts().length }} skills</span>
-    </div>
-    @if (drafts().length === 0) {
-      <p class="mt-4 text-sm leading-relaxed text-muted">
-        No skills yet. Add the ones you would use on a project this month, and set a level honestly.
-      </p>
-    } @else {
-      <ul class="mt-4 space-y-3">
-        @for (draft of drafts(); track $index) {
-          <li class="skill">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <p class="font-medium">{{ draft.label }}</p>
-                @if (draft.parentLabel) {
-                  <p class="text-sm text-muted">{{ draft.parentLabel }}</p>
-                }
-              </div>
-              <app-button variant="danger" (click)="removeDraft($index)">Remove</app-button>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-2">
-              <label class="level">
-                <span>Level</span>
-                <select
-                  [value]="draft.proficiency"
-                  (change)="setProficiency($index, $any($event.target).value)"
-                >
-                  @for (level of proficiencies; track level) {
-                    <option [value]="level">{{ level }}</option>
+    <section>
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="font-serif text-2xl">On this profile</h2>
+        <span class="text-sm text-muted">{{ drafts().length }} skills</span>
+      </div>
+      @if (drafts().length === 0) {
+        <p class="mt-4 text-sm leading-relaxed text-muted">
+          No skills yet. Add the ones you would use on a project this month, and set a level honestly.
+        </p>
+      } @else {
+        <ul class="mt-4 space-y-3">
+          @for (draft of drafts(); track $index) {
+            <li class="skill">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-medium">{{ draft.label }}</p>
+                  @if (draft.parentLabel) {
+                    <p class="text-sm text-muted">{{ draft.parentLabel }}</p>
                   }
-                </select>
-              </label>
-              <app-field
-                label="Years"
-                type="number"
-                [min]="0"
-                [max]="60"
-                [step]="0.5"
-                [value]="draft.years"
-                (changed)="setYears($index, $event)"
-              />
-            </div>
-          </li>
-        }
-      </ul>
-    }
+                </div>
+                <app-button variant="danger" (click)="removeDraft($index)">Remove</app-button>
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <label class="level">
+                  <span>Level</span>
+                  <select
+                    [value]="draft.proficiency"
+                    (change)="setProficiency($index, $any($event.target).value)"
+                  >
+                    @for (level of proficiencies; track level) {
+                      <option [value]="level">{{ level }}</option>
+                    }
+                  </select>
+                </label>
+                <app-field
+                  label="Years"
+                  type="number"
+                  [min]="0"
+                  [max]="60"
+                  [step]="0.5"
+                  [value]="draft.years"
+                  (changed)="setYears($index, $event)"
+                />
+              </div>
+            </li>
+          }
+        </ul>
+      }
 
-    <div class="mt-5">
-      <app-button variant="primary" [block]="true" [disabled]="!canSave()" (click)="save()">
-        {{ saving() ? 'Saving…' : 'Save profile' }}
-      </app-button>
-    </div>
-    @if (error(); as message) {
-      <app-notice tone="danger">{{ message }}</app-notice>
-    }
-    @if (notice(); as message) {
-      <app-notice tone="ok">{{ message }}</app-notice>
-    }
-  </app-card>
+      <div class="mt-5">
+        <app-button variant="primary" [disabled]="!canSave()" (click)="save()">
+          {{ saving() ? 'Saving…' : 'Save profile' }}
+        </app-button>
+      </div>
+      @if (error(); as message) {
+        <app-notice tone="danger">{{ message }}</app-notice>
+      }
+      @if (notice(); as message) {
+        <app-notice tone="ok">{{ message }}</app-notice>
+      }
+    </section>
+  </section>
 </div>

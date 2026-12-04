@@ -14,14 +14,3 @@
   max-width: 28rem;
   margin-inline: auto;
 }
-
-.card.sticky {
-  position: sticky;
-  top: 1.5rem;
-}
-
-@media (max-width: 1023px) {
-  .card.sticky {
-    position: static;
-  }
-}

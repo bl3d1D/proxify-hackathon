@@ -1,10 +1,10 @@
 @if (!ready()) {
   <p class="opening" role="status">Opening your profile…</p>
 } @else {
-  <div class="guest">
-    <header class="brand">
-      <app-logo [size]="112" />
-      <div>
+  <div class="split">
+    <section class="story">
+      <div class="story-inner">
+        <app-logo [size]="148" />
         <p class="eyebrow">Metamorphosis AI</p>
         <h1>What you already know</h1>
         <p class="lede">
@@ -12,11 +12,13 @@
           continue later.
         </p>
       </div>
-    </header>
+    </section>
 
-    @if (session.loadError(); as message) {
-      <p class="banner" role="alert">{{ message }}</p>
-    }
-    <app-account-page [initialMode]="session.accountMode()" [banner]="session.banner()" />
+    <section class="form-pane">
+      @if (session.loadError(); as message) {
+        <p class="banner" role="alert">{{ message }}</p>
+      }
+      <app-account-page [initialMode]="session.accountMode()" [banner]="session.banner()" />
+    </section>
   </div>
 }

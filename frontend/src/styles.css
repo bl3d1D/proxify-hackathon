@@ -13,12 +13,22 @@
   --color-danger: #8d2f2f;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
+  overflow: hidden;
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+app-root {
+  display: block;
+  height: 100%;
 }
 
 button,

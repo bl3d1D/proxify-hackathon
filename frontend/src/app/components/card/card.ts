@@ -7,5 +7,4 @@ import { Component, input } from '@angular/core';
 })
 export class Card {
   readonly narrow = input(false);
-  readonly sticky = input(false);
 }

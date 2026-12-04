@@ -127,6 +127,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** 5415856
 - **Looking back:** Too early to revisit.
 
+### D8. Scroll the page, not the sidebar
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** The profile had a side card whose job was to save. The window scrolled as one piece, so the sidebar moved with it. The sign-in screen stacked the logo on the form, and the sidebar name wrapped under the logo.
+- **Options considered:** keep the save card and scroll the whole window; drop that card, lock the sidebar to the window, and scroll only the page.
+- **Choice:** The skill list stays on the profile page, and the side save card is gone. The sidebar fills the window height and the page beside it scrolls. The sign-in screen puts the logo and description on the left and the form on the right. A narrow window shows only the form, and stacks a short sidebar above the scrolling page. The sidebar logo and the name sit on one line.
+- **Why:** The account already keeps the profile, so the side card was in the way. A fixed sidebar keeps navigation and logout in place while a long profile scrolls. The trade-off is that a phone cannot give the sidebar the full screen and still show the page.
+- **Agent's role:** The user asked for this layout. The agent built it.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Goals, paths, and the agent are later slices. Progress will attach to this account when that slice exists.
