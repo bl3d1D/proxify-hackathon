@@ -1,0 +1,175 @@
+<header class="intro">
+  <h1>Where you are going</h1>
+  <p>
+    Choose a role, a project, or a new stack. The gap uses only parent links in the catalog.
+    A parent is a prerequisite. A sibling is not.
+  </p>
+</header>
+
+<app-card>
+  <form class="form" (submit)="$event.preventDefault(); save()">
+    <div class="kinds" role="group" aria-label="Goal kind">
+      <app-button variant="chip" (click)="setKind('role')">
+        {{ kind() === 'role' ? 'Role · chosen' : 'Role' }}
+      </app-button>
+      <app-button variant="chip" (click)="setKind('project')">
+        {{ kind() === 'project' ? 'Project · chosen' : 'Project' }}
+      </app-button>
+      <app-button variant="chip" (click)="setKind('stack')">
+        {{ kind() === 'stack' ? 'New stack · chosen' : 'New stack' }}
+      </app-button>
+    </div>
+    <app-field
+      label="Title"
+      [maxlength]="120"
+      placeholder="Move to Angular"
+      [value]="title()"
+      (changed)="title.set($event); error.set(null)"
+    />
+    <app-field
+      label="Description"
+      [maxlength]="500"
+      placeholder="Optional. What this goal is for."
+      [value]="description()"
+      (changed)="description.set($event)"
+    />
+
+    <h2>{{ kind() === 'stack' ? 'The stack' : 'Skills this goal needs' }}</h2>
+    <app-field
+      label="Search the catalog"
+      placeholder="Angular, FastAPI, SQL…"
+      [value]="query()"
+      (changed)="query.set($event)"
+    />
+    <ul class="results">
+      @for (skill of searchResults(); track skill.id) {
+        <li>
+          <app-button variant="quiet" [block]="true" (click)="addCatalogSkill(skill)">
+            {{ skill.name }}
+          </app-button>
+        </li>
+      }
+    </ul>
+    @if (kind() !== 'stack') {
+      <div class="custom">
+        <app-field
+          label="Skill that is not in the catalog"
+          [grow]="true"
+          [maxlength]="200"
+          [value]="customName()"
+          (changed)="customName.set($event)"
+        />
+        <app-button class="self-end" variant="ink" (click)="addCustom()">Add</app-button>
+      </div>
+    }
+    <ul class="targets">
+      @for (target of targets(); track $index) {
+        <li>
+          <span>{{ target.name }}</span>
+          <label>
+            Required level
+            <select
+              [value]="target.required"
+              (change)="setRequired($index, $any($event.target).value)"
+            >
+              @for (level of proficiencies; track level) {
+                <option [value]="level">{{ level }}</option>
+              }
+            </select>
+          </label>
+          <app-button variant="danger" (click)="removeTarget($index)">Remove</app-button>
+        </li>
+      } @empty {
+        <li class="empty">
+          {{ kind() === 'stack' ? 'Pick one catalog skill.' : 'Pick at least one skill.' }}
+        </li>
+      }
+    </ul>
+    <app-button type="submit" variant="primary" [disabled]="!canSave()">
+      {{ busy() ? 'Working…' : 'Save and find the gap' }}
+    </app-button>
+    @if (error(); as message) {
+      <app-notice tone="danger">{{ message }}</app-notice>
+    }
+  </form>
+</app-card>
+
+@if (analysis(); as gap) {
+  @if (!gap.fresh) {
+    <p class="stale">Your skills or this goal changed since this gap was found.</p>
+  }
+
+  <section class="group">
+    <h2>Missing</h2>
+    @if (gap.missing.length === 0) {
+      <p class="empty">Nothing is missing for this goal.</p>
+    } @else {
+      <ul class="items">
+        @for (item of gap.missing; track trackItem(item)) {
+          <li>
+            <div>
+              <p class="name">{{ item.name }}</p>
+              <p class="tag">{{ transferLabel(item.transfer) }}</p>
+              <p class="reason">{{ item.reason }}</p>
+            </div>
+            @if (item.skill_id !== null) {
+              <app-button variant="danger" (click)="removeGapSkill(item.skill_id)">
+                Remove
+              </app-button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (gap.refresh.length > 0) {
+    <section class="group">
+      <h2>Refresh</h2>
+      <ul class="items">
+        @for (item of gap.refresh; track trackItem(item)) {
+          <li>
+            <div>
+              <p class="name">{{ item.name }}</p>
+              <p class="reason">{{ item.reason }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (gap.skip.length > 0) {
+    <section class="group">
+      <h2>Already covered</h2>
+      <ul class="items">
+        @for (item of gap.skip; track trackItem(item)) {
+          <li>
+            <div>
+              <p class="name">{{ item.name }}</p>
+              <p class="reason">{{ item.reason }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <app-card>
+    <h2>Add a skill to this gap</h2>
+    <p class="hint">This does not add a row to the catalog. It only changes this analysis.</p>
+    <ul class="results">
+      @for (skill of addableResults(); track skill.id) {
+        <li>
+          <app-button variant="quiet" [block]="true" (click)="addGapSkill(skill)">
+            Add {{ skill.name }}
+          </app-button>
+        </li>
+      } @empty {
+        @if (query().trim()) {
+          <li class="empty">That skill is already in this gap, or it is not in the catalog.</li>
+        }
+      }
+    </ul>
+  </app-card>
+}

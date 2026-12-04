@@ -16,6 +16,7 @@ export class ShellPage {
 
   protected readonly links: SidebarLink[] = [
     { path: '/profile', label: 'Profile' },
+    { path: '/goal', label: 'Goal' },
     { path: '/settings', label: 'Settings' },
     // Later features add a link here.
   ];

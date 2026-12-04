@@ -151,6 +151,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** 8339114
 - **Looking back:** Too early to revisit.
 
+### D10. Classify the gap only from parent links
+
+- **When:** day 1
+- **Area:** data
+- **Context:** The gap has to start from the skill graph. The catalog's only link is `parent_id`. The goal belongs to the signed-in account.
+- **Options considered:** invent transfer edges between skills; classify skip, refresh, foundation, partial, related, and unrelated from parent links and the levels already stored.
+- **Choice:** A parent is a prerequisite. A sibling is not. React.js toward Angular is related, because they share JavaScript and are not the same skill. JavaScript against Python is unrelated. Added and removed skills are stored on that analysis, not as new catalog rows.
+- **Why:** D3 forbids inventing edges. The parent link is the only relationship the file has. The trade-off is that a role name does not imply skills by itself. The person picks the skills the goal needs.
+- **Agent's role:** The approved plan specified these classes. The agent implemented them on the account from D5.
+- **Commits:** filled in after this commit
+- **Looking back:** Too early to revisit.
+
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Goals, paths, and the agent are later slices. Progress will attach to this account when that slice exists.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. A goal and its gap belong to that profile. Paths and the agent are later slices. Progress will attach to this account when that slice exists.

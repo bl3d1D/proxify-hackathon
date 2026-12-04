@@ -2,8 +2,9 @@
 
 ``skills.json`` is the source of truth. Each entry has an id, a name, and an
 optional ``parent_id``. This module checks that every parent exists and that
-the links do not cycle. It does not decide whether a person has mastered a
-skill. That judgment needs the profile, and it comes in a later slice.
+the links do not cycle. Walks (ancestors, siblings, descendants) are the only
+relationships the file supports. Whether a person has a skill is a profile
+fact, and the gap module applies it.
 """
 
 import json
@@ -81,6 +82,55 @@ class SkillCatalog:
                 ordered.append(self.by_id[skill_id])
                 remaining.remove(skill_id)
         return ordered
+
+    def ancestors(self, skill_id: int) -> tuple[CatalogSkill, ...]:
+        """Parent first, then that parent, stopping at a root. Does not include itself."""
+
+        chain: list[CatalogSkill] = []
+        seen: set[int] = set()
+        current = self.require(skill_id).parent_id
+        while current is not None:
+            if current in seen:
+                raise CatalogError("Skill catalog contains a cycle.")
+            seen.add(current)
+            skill = self.require(current)
+            chain.append(skill)
+            current = skill.parent_id
+        return tuple(chain)
+
+    def depth(self, skill_id: int) -> int:
+        """Zero for a root. One for a child of a root."""
+
+        return len(self.ancestors(skill_id))
+
+    def siblings(self, skill_id: int) -> tuple[CatalogSkill, ...]:
+        """Other skills with the same parent. Roots are not siblings of each other."""
+
+        parent_id = self.require(skill_id).parent_id
+        if parent_id is None:
+            return ()
+        return tuple(
+            skill for skill in self.skills if skill.parent_id == parent_id and skill.id != skill_id
+        )
+
+    def descendants(self, skill_id: int) -> tuple[CatalogSkill, ...]:
+        """Children, and their children. Does not include itself."""
+
+        children: dict[int, list[CatalogSkill]] = {}
+        for skill in self.skills:
+            if skill.parent_id is not None:
+                children.setdefault(skill.parent_id, []).append(skill)
+        found: list[CatalogSkill] = []
+        pending = list(children.get(skill_id, []))
+        seen = {skill_id}
+        while pending:
+            node = pending.pop()
+            if node.id in seen:
+                continue
+            seen.add(node.id)
+            found.append(node)
+            pending.extend(children.get(node.id, []))
+        return tuple(found)
 
 
 def _parse_skill(index: int, item: object, seen: set[int]) -> CatalogSkill:

@@ -58,5 +58,36 @@ class CurrentPasswordWrong(AppError):
     detail = "Current password is wrong."
 
 
+class GoalNotFound(AppError):
+    status_code = 404
+    detail = "Goal not found."
+
+
+class GapAnalysisNotFound(AppError):
+    status_code = 404
+    detail = "Gap analysis not found."
+
+
+class GapSkillNotListed(AppError):
+    status_code = 404
+    detail = "That skill is not in this gap."
+
+
+class GoalSkillInvalid(AppError):
+    status_code = 422
+
+    def __init__(self, detail: str) -> None:
+        self.detail = detail
+        super().__init__(detail)
+
+
+class GapEditNotAllowed(AppError):
+    status_code = 409
+
+    def __init__(self, detail: str) -> None:
+        self.detail = detail
+        super().__init__(detail)
+
+
 class CatalogError(Exception):
     """The copied skill file is not a usable tree. Startup stops."""
