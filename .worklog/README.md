@@ -224,7 +224,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Saved goals line up across the page. A step says what to learn first, such as going through Python before Django, instead of saying one skill is under another.
 - **Why:** The user asked to stop wasting vertical space, and to replace catalog wording with learning advice.
 - **Agent's role:** The user asked for this. The agent changed the layout and the sentences.
-- **Commits:** pending
+- **Commits:** de8a234
 
 ## Anything else
 
