@@ -3,7 +3,7 @@
 } @else {
   <header class="intro">
     <h1>Progress</h1>
-    <p>The next step on each goal, and what happens when the week changes.</p>
+    <p>Lessons you answer correctly count toward the goal. The week can still move.</p>
   </header>
 
   @if (notice(); as message) {
@@ -21,6 +21,10 @@
         <app-card>
           <h2>{{ card.goal.title }}</h2>
           @if (card.progress; as progress) {
+            <p class="percent">{{ progress.percent }}% completed towards this goal</p>
+            <p class="meta">
+              {{ progress.lessons_learned }} of {{ progress.lessons_total }} lessons learned.
+            </p>
             @if (progress.next_step; as next) {
               <p class="name">Next: {{ next.title }}</p>
               <p class="meta">

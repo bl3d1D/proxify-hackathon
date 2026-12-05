@@ -1,0 +1,70 @@
+@if (!ready()) {
+  <p class="loading" role="status">Opening the lessons…</p>
+} @else if (error(); as message) {
+  <a class="back" routerLink="/path">Back to Path</a>
+  <app-notice tone="danger">{{ message }}</app-notice>
+} @else if (course(); as course) {
+  <a class="back" routerLink="/path">Back to Path</a>
+  <header class="intro">
+    <h1>{{ course.skill }}</h1>
+    <p>
+      Ten lessons, from the basics to a beginner level.
+      {{ course.lessons_learned }} of {{ course.lessons_total }} learned.
+      {{ course.goal_percent }}% completed towards this goal.
+    </p>
+  </header>
+
+  <ol class="numbers">
+    @for (item of course.lessons; track item.number) {
+      <li>
+        <button
+          type="button"
+          [class.current]="item.number === current()"
+          [class.learned]="item.learned"
+          [disabled]="!item.open"
+          (click)="open(item)"
+        >
+          {{ item.number }}
+        </button>
+      </li>
+    }
+  </ol>
+
+  @if (notice(); as message) {
+    <app-notice [tone]="message.startsWith('Those') ? 'danger' : 'ok'">{{ message }}</app-notice>
+  }
+
+  @if (lesson(); as lesson) {
+    <article>
+      <h2>Lesson {{ lesson.number }}. {{ lesson.title }}</h2>
+      @for (paragraph of lesson.paragraphs; track $index) {
+        <p>{{ paragraph }}</p>
+      }
+
+      @if (lesson.learned) {
+        <p class="learned">This lesson is learned.</p>
+      } @else {
+        <p class="hint">Answer every question. The lesson counts when every answer is right.</p>
+        @for (question of lesson.questions; track question.prompt; let qi = $index) {
+          <fieldset [class.wrong]="wrong().includes(qi)">
+            <legend>{{ question.prompt }}</legend>
+            @for (choice of question.choices; track choice; let ci = $index) {
+              <label>
+                <input
+                  type="radio"
+                  [name]="'q' + lesson.number + '-' + qi"
+                  [checked]="picks()[qi] === ci"
+                  (change)="choose(qi, ci)"
+                />
+                {{ choice }}
+              </label>
+            }
+          </fieldset>
+        }
+        <app-button variant="primary" [disabled]="!canCheck()" (click)="check()">
+          Check answers
+        </app-button>
+      }
+    </article>
+  }
+}

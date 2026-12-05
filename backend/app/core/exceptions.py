@@ -125,5 +125,18 @@ class PathFinished(AppError):
     detail = "This path is finished."
 
 
+class LessonLocked(AppError):
+    status_code = 409
+    detail = "Finish the previous lesson first."
+
+
+class LessonInvalid(AppError):
+    status_code = 422
+
+    def __init__(self, detail: str) -> None:
+        self.detail = detail
+        super().__init__(detail)
+
+
 class CatalogError(Exception):
     """The copied skill file is not a usable tree. Startup stops."""

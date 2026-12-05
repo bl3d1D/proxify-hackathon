@@ -177,6 +177,79 @@ def test_a_second_goal_does_not_change_the_first_path(client: TestClient) -> Non
     assert [step["title"] for step in again.json()["steps"]] == ["Python", "Django"]
 
 
+def test_correct_lesson_answers_count_toward_the_goal(client: TestClient) -> None:
+    from app.domain.lessons import build_lessons
+
+    profile = _create(client, "Mia Path")
+    headers = _headers(str(profile["access_token"]))
+    goal = _goal(client, profile, [{"skill_id": 57, "required_proficiency": "beginner"}])
+    _analyze(client, profile, int(goal["id"]))
+    path = client.post(f"/api/goals/{goal['id']}/learning-paths", headers=headers).json()
+    python, django = path["steps"]
+
+    blocked = client.get(f"/api/learning-steps/{django['id']}/lessons", headers=headers)
+    assert blocked.status_code == 409
+
+    opened = client.get(f"/api/learning-steps/{python['id']}/lessons", headers=headers)
+    assert opened.status_code == 200
+    body = opened.json()
+    assert body["skill"] == "Python"
+    assert len(body["lessons"]) == 10
+    assert body["goal_percent"] == 0
+    assert "answer" not in body["lessons"][0]["questions"][0]
+    assert body["lessons"][0]["open"] is True
+    assert body["lessons"][1]["open"] is False
+
+    lesson = build_lessons("Python", None)[0]
+    choices = [0 if question.answer != 0 else 1 for question in lesson.questions]
+    wrong = client.post(
+        f"/api/learning-steps/{python['id']}/lessons/1",
+        headers=headers,
+        json={"choices": choices},
+    )
+    assert wrong.status_code == 200
+    assert wrong.json()["learned"] is False
+    assert wrong.json()["wrong"]
+
+    right = client.post(
+        f"/api/learning-steps/{python['id']}/lessons/1",
+        headers=headers,
+        json={"choices": [question.answer for question in lesson.questions]},
+    )
+    assert right.status_code == 200
+    assert right.json()["learned"] is True
+    assert right.json()["goal_percent"] == 5
+
+    skipped = client.post(
+        f"/api/learning-steps/{python['id']}/lessons/3",
+        headers=headers,
+        json={"choices": [0, 0]},
+    )
+    assert skipped.status_code == 409
+
+    for number in range(2, 11):
+        current = build_lessons("Python", None)[number - 1]
+        saved = client.post(
+            f"/api/learning-steps/{python['id']}/lessons/{number}",
+            headers=headers,
+            json={"choices": [question.answer for question in current.questions]},
+        )
+        assert saved.status_code == 200
+        assert saved.json()["learned"] is True
+
+    assert saved.json()["step_completed"] is True
+    assert saved.json()["goal_percent"] == 50
+    progress = client.get(f"/api/learning-paths/{path['id']}/progress", headers=headers)
+    report = progress.json()
+    assert report["percent"] == 50
+    assert report["lessons_learned"] == 10
+    assert report["lessons_total"] == 20
+    assert report["next_step"]["title"] == "Django"
+    opened_next = client.get(f"/api/learning-steps/{django['id']}/lessons", headers=headers)
+    assert opened_next.status_code == 200
+    assert "Python" in opened_next.json()["lessons"][6]["title"]
+
+
 def test_schedule_without_a_gap_is_not_found(client: TestClient) -> None:
     profile = _create(client, "Otto Path")
     goal = _goal(client, profile, [{"skill_id": 57, "required_proficiency": "beginner"}])

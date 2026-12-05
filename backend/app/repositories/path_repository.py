@@ -1,7 +1,13 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.path import LearningPath, LearningStep, ProgressEvent, StepPrerequisite
+from app.models.path import (
+    LearningPath,
+    LearningStep,
+    LessonProgress,
+    ProgressEvent,
+    StepPrerequisite,
+)
 
 
 class PathRepository:
@@ -62,6 +68,25 @@ class PathRepository:
         self._session.add(event)
         self._session.flush()
         return event
+
+    def learned_lessons(self, step_id: int) -> set[int]:
+        statement = select(LessonProgress.lesson).where(LessonProgress.step_id == step_id)
+        return set(self._session.scalars(statement))
+
+    def learned_by_step(self, path_id: int) -> dict[int, set[int]]:
+        statement = (
+            select(LessonProgress.step_id, LessonProgress.lesson)
+            .join(LearningStep, LearningStep.id == LessonProgress.step_id)
+            .where(LearningStep.path_id == path_id)
+        )
+        grouped: dict[int, set[int]] = {}
+        for step_id, lesson in self._session.execute(statement):
+            grouped.setdefault(step_id, set()).add(lesson)
+        return grouped
+
+    def add_lesson(self, row: LessonProgress) -> None:
+        self._session.add(row)
+        self._session.flush()
 
     def events(self, path_id: int) -> list[ProgressEvent]:
         statement = (

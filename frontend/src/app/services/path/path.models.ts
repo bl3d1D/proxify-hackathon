@@ -40,8 +40,43 @@ export interface PathProgress {
   path_id: number;
   completed: number;
   total: number;
+  lessons_learned: number;
+  lessons_total: number;
+  percent: number;
   next_step: LearningStep | null;
   events: ProgressEvent[];
+}
+
+export interface LessonQuestion {
+  prompt: string;
+  choices: string[];
+}
+
+export interface Lesson {
+  number: number;
+  title: string;
+  paragraphs: string[];
+  questions: LessonQuestion[];
+  learned: boolean;
+  open: boolean;
+}
+
+export interface Lessons {
+  step_id: number;
+  skill: string;
+  lessons_learned: number;
+  lessons_total: number;
+  goal_percent: number;
+  lessons: Lesson[];
+}
+
+export interface LessonResult {
+  learned: boolean;
+  wrong: number[];
+  lessons_learned: number;
+  lessons_total: number;
+  goal_percent: number;
+  step_completed: boolean;
 }
 
 export interface RescheduleBody {

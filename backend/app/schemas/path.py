@@ -45,8 +45,47 @@ class ProgressRead(BaseModel):
     path_id: int
     completed: int
     total: int
+    lessons_learned: int
+    lessons_total: int
+    percent: int
     next_step: StepRead | None
     events: list[EventRead]
+
+
+class QuestionRead(BaseModel):
+    prompt: str
+    choices: list[str]
+
+
+class LessonRead(BaseModel):
+    number: int
+    title: str
+    paragraphs: list[str]
+    questions: list[QuestionRead]
+    learned: bool
+    open: bool
+
+
+class LessonsRead(BaseModel):
+    step_id: int
+    skill: str
+    lessons_learned: int
+    lessons_total: int
+    goal_percent: int
+    lessons: list[LessonRead]
+
+
+class LessonAnswers(BaseModel):
+    choices: list[int] = Field(min_length=1, max_length=3)
+
+
+class LessonResult(BaseModel):
+    learned: bool
+    wrong: list[int]
+    lessons_learned: int
+    lessons_total: int
+    goal_percent: int
+    step_completed: bool
 
 
 class Reschedule(BaseModel):

@@ -3,7 +3,14 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { LearningPath, LearningStep, PathProgress, RescheduleBody } from './path.models';
+import {
+  LessonResult,
+  LearningPath,
+  LearningStep,
+  Lessons,
+  PathProgress,
+  RescheduleBody,
+} from './path.models';
 
 @Injectable({ providedIn: 'root' })
 export class PathService {
@@ -20,6 +27,18 @@ export class PathService {
 
   start(stepId: number): Observable<LearningStep> {
     return this.http.post<LearningStep>(`/api/learning-steps/${stepId}/start`, {}, this.options());
+  }
+
+  lessons(stepId: number): Observable<Lessons> {
+    return this.http.get<Lessons>(`/api/learning-steps/${stepId}/lessons`, this.options());
+  }
+
+  answer(stepId: number, lesson: number, choices: number[]): Observable<LessonResult> {
+    return this.http.post<LessonResult>(
+      `/api/learning-steps/${stepId}/lessons/${lesson}`,
+      { choices },
+      this.options(),
+    );
   }
 
   complete(stepId: number): Observable<LearningStep> {

@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
@@ -26,6 +27,7 @@ export class PathPage {
   private readonly goals = inject(GoalService);
   private readonly paths = inject(PathService);
   private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
 
   protected readonly ready = signal(false);
   protected readonly cards = signal<PathCard[]>([]);
@@ -57,29 +59,18 @@ export class PathPage {
     }
   }
 
-  protected async start(stepId: number): Promise<void> {
-    await this.change(stepId, 'start');
+  protected openLessons(stepId: number): void {
+    void this.router.navigate(['/learn', stepId]);
   }
 
-  protected async finish(stepId: number): Promise<void> {
-    await this.change(stepId, 'complete');
-  }
-
-  private async change(stepId: number, action: 'start' | 'complete'): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      if (action === 'start') {
-        await firstValueFrom(this.paths.start(stepId));
-      } else {
-        await firstValueFrom(this.paths.complete(stepId));
-      }
-      await this.load();
-    } catch (error) {
-      this.error.set(this.detail(error, 'That step could not be updated.'));
-    } finally {
-      this.busy.set(false);
+  protected lessonLabel(status: string): string {
+    if (status === 'completed') {
+      return 'Review';
     }
+    if (status === 'in_progress') {
+      return 'Continue';
+    }
+    return 'Start';
   }
 
   private async load(): Promise<void> {

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { GoalPage } from './pages/goal/goal-page';
+import { LessonPage } from './pages/lesson/lesson-page';
 import { PathPage } from './pages/path/path-page';
 import { ProgressPage } from './pages/progress/progress-page';
 import { SettingsPage } from './pages/settings/settings-page';
@@ -18,6 +19,7 @@ export const routes: Routes = [
       { path: 'profile', redirectTo: 'goal', pathMatch: 'full' },
       { path: 'goal', component: GoalPage },
       { path: 'path', component: PathPage },
+      { path: 'learn/:stepId', component: LessonPage },
       { path: 'progress', component: ProgressPage },
       { path: 'settings', component: SettingsPage },
     ],

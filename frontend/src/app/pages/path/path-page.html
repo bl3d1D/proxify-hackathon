@@ -4,8 +4,8 @@
   <header class="intro">
     <h1>Path</h1>
     <p>
-      Each goal gets a schedule from the hours in Settings. A skill that another skill needs comes
-      first. The schedule is a snapshot of that goal's line.
+      Each goal gets a schedule from the hours in Settings. Start opens ten lessons, from the
+      basics to a beginner level. A skill that another skill needs comes first.
     </p>
   </header>
 
@@ -31,15 +31,13 @@
                     {{ statusLabel(step.status) }}
                   </p>
                   <p class="reason">{{ step.reason }}</p>
-                  @if (step.id === nextId(path)) {
+                  @if (step.status === 'completed' || step.id === nextId(path)) {
                     <div class="actions">
-                      @if (step.status === 'not_started') {
-                        <app-button variant="ghost" [disabled]="busy()" (click)="start(step.id)">
-                          Start
-                        </app-button>
-                      }
-                      <app-button variant="primary" [disabled]="busy()" (click)="finish(step.id)">
-                        Done
+                      <app-button
+                        [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
+                        (click)="openLessons(step.id)"
+                      >
+                        {{ lessonLabel(step.status) }}
                       </app-button>
                     </div>
                   }

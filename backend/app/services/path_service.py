@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import (
     GapAnalysisNotFound,
     GoalNotFound,
+    LessonInvalid,
+    LessonLocked,
     PathEmpty,
     PathFinished,
     PathNotFound,
@@ -20,6 +22,7 @@ from app.core.exceptions import (
     StepClosed,
     StepNotFound,
 )
+from app.domain.lessons import LESSON_COUNT, build_lessons
 from app.domain.path import (
     PathOrderError,
     StepDraft,
@@ -31,13 +34,24 @@ from app.domain.path import (
 )
 from app.domain.skill_graph import SkillCatalog
 from app.models.goal import Goal
-from app.models.path import LearningPath, LearningStep, ProgressEvent
+from app.models.path import LearningPath, LearningStep, LessonProgress, ProgressEvent
 from app.models.profile import Profile
 from app.repositories.goal_repository import GoalRepository
 from app.repositories.path_repository import PathRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.schemas.goal import StoredGap
-from app.schemas.path import EventRead, PathRead, ProgressRead, Reschedule, StepRead
+from app.schemas.path import (
+    EventRead,
+    LessonAnswers,
+    LessonRead,
+    LessonResult,
+    LessonsRead,
+    PathRead,
+    ProgressRead,
+    QuestionRead,
+    Reschedule,
+    StepRead,
+)
 
 NOT_STARTED = "not_started"
 IN_PROGRESS = "in_progress"
@@ -152,6 +166,53 @@ class PathService:
         self._event(step, previous, IN_PROGRESS, f"Started {step.title}.")
         return self._step_read(step, self._prerequisite_ids(step))
 
+    def lessons(self, step_id: int, user_id: int) -> LessonsRead:
+        step = self._open_for_lessons(step_id, user_id)
+        return self._lessons_read(step)
+
+    def answer(
+        self,
+        step_id: int,
+        lesson_number: int,
+        user_id: int,
+        body: LessonAnswers,
+    ) -> LessonResult:
+        step = self._open_for_lessons(step_id, user_id)
+        lessons = self._built(step)
+        if lesson_number < 1 or lesson_number > len(lessons):
+            raise LessonInvalid("That lesson is not on this skill.")
+        learned = self._learned_numbers(step)
+        if lesson_number in learned or step.status == COMPLETED:
+            return self._lesson_result(step, learned=True, wrong=[])
+        if lesson_number > 1 and (lesson_number - 1) not in learned:
+            raise LessonLocked()
+        lesson = lessons[lesson_number - 1]
+        if len(body.choices) != len(lesson.questions):
+            raise LessonInvalid("Answer every question on this lesson.")
+        wrong = [
+            index
+            for index, question in enumerate(lesson.questions)
+            if body.choices[index] != question.answer
+        ]
+        if wrong:
+            return self._lesson_result(step, learned=False, wrong=wrong)
+        self._paths.add_lesson(
+            LessonProgress(step_id=step.id, lesson=lesson_number, created_at=datetime.now(UTC))
+        )
+        self._event(
+            step,
+            step.status,
+            step.status,
+            f"Learned lesson {lesson_number} of {step.title}.",
+        )
+        learned.add(lesson_number)
+        if len(learned) == LESSON_COUNT and step.status != COMPLETED:
+            previous = step.status
+            step.status = COMPLETED
+            step.completed_at = datetime.now(UTC)
+            self._event(step, previous, COMPLETED, f"Finished {step.title}.")
+        return self._lesson_result(step, learned=True, wrong=[])
+
     def complete(self, step_id: int, user_id: int) -> StepRead:
         step = self._owned_step(step_id, user_id)
         if step.status == COMPLETED:
@@ -175,10 +236,14 @@ class PathService:
         edges = self._paths.edges(path.id)
         by_step = _edges_by_step(edges)
         nxt = _next(path.steps)
+        learned, total, percent = self._goal_percent(path)
         return ProgressRead(
             path_id=path.id,
             completed=sum(1 for step in path.steps if step.status == COMPLETED),
             total=len(path.steps),
+            lessons_learned=learned,
+            lessons_total=total,
+            percent=percent,
             next_step=None if nxt is None else self._step_read(nxt, by_step.get(nxt.id, [])),
             events=[
                 EventRead(
@@ -212,6 +277,92 @@ class PathService:
         self._event(target, target.status, target.status, note)
         self._session.flush()
         return self._read(path)
+
+    def _open_for_lessons(self, step_id: int, user_id: int) -> LearningStep:
+        step = self._owned_step(step_id, user_id)
+        if step.status == COMPLETED:
+            return step
+        self._require_prerequisites(step)
+        if step.status == NOT_STARTED:
+            previous = step.status
+            step.status = IN_PROGRESS
+            self._event(step, previous, IN_PROGRESS, f"Started {step.title}.")
+        return step
+
+    def _built(self, step: LearningStep):
+        return build_lessons(step.title, self._foundation(step))
+
+    def _foundation(self, step: LearningStep) -> str | None:
+        if step.skill_id is None:
+            return None
+        parent_id = self._catalog.require(step.skill_id).parent_id
+        if parent_id is None:
+            return None
+        return self._catalog.require(parent_id).name
+
+    def _learned_numbers(self, step: LearningStep) -> set[int]:
+        if step.status == COMPLETED:
+            return set(range(1, LESSON_COUNT + 1))
+        return self._paths.learned_lessons(step.id)
+
+    def _lessons_read(self, step: LearningStep) -> LessonsRead:
+        learned = self._learned_numbers(step)
+        lessons = []
+        for lesson in self._built(step):
+            is_learned = lesson.number in learned
+            previous_ready = lesson.number == 1 or (lesson.number - 1) in learned
+            lessons.append(
+                LessonRead(
+                    number=lesson.number,
+                    title=lesson.title,
+                    paragraphs=lesson.paragraphs,
+                    questions=[
+                        QuestionRead(prompt=question.prompt, choices=question.choices)
+                        for question in lesson.questions
+                    ],
+                    learned=is_learned,
+                    open=is_learned or previous_ready,
+                )
+            )
+        _, _, percent = self._goal_percent(step.path)
+        return LessonsRead(
+            step_id=step.id,
+            skill=step.title,
+            lessons_learned=len(learned),
+            lessons_total=LESSON_COUNT,
+            goal_percent=percent,
+            lessons=lessons,
+        )
+
+    def _lesson_result(
+        self,
+        step: LearningStep,
+        *,
+        learned: bool,
+        wrong: list[int],
+    ) -> LessonResult:
+        numbers = self._learned_numbers(step)
+        _, _, percent = self._goal_percent(step.path)
+        return LessonResult(
+            learned=learned,
+            wrong=wrong,
+            lessons_learned=len(numbers),
+            lessons_total=LESSON_COUNT,
+            goal_percent=percent,
+            step_completed=step.status == COMPLETED,
+        )
+
+    def _goal_percent(self, path: LearningPath) -> tuple[int, int, int]:
+        rows = self._paths.learned_by_step(path.id)
+        learned = 0
+        for step in path.steps:
+            if step.status == COMPLETED:
+                learned += LESSON_COUNT
+            else:
+                learned += len(rows.get(step.id, set()))
+        total = len(path.steps) * LESSON_COUNT
+        percent = 0 if total == 0 else round(learned * 100 / total)
+        return learned, total, percent
 
     def _owned_goal(self, goal_id: int, user_id: int) -> tuple[Goal, Profile]:
         goal = self._goals.get(goal_id)

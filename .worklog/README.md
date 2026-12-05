@@ -250,6 +250,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked to start slice 3. The agent built the schedule and the two pages.
 - **Commits:** 0ef7412
 
+### D22. Lessons mark progress toward the goal
+
+- **When:** day 1, interface
+- **Choice:** Start opens ten lessons for that skill, from the basics to a beginner level. Each lesson ends with two or three questions. Every answer has to be right before the lesson is saved. Progress shows the percentage of lessons learned toward that goal. The tenth lesson finishes the skill and opens the next one.
+- **Why:** The user asked for lessons, questions, and a percentage on the progress page.
+- **Agent's role:** The user asked for this. The agent built the lessons and the percentage.
+- **Commits:**
+
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map, and Path can schedule that map. The agent is still later.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. Path schedules it, and lessons count toward that goal. The agent is still later.

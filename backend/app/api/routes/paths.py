@@ -8,7 +8,15 @@ from app.api.routes.auth import get_current_user
 from app.core.database import get_session
 from app.domain.skill_graph import SkillCatalog
 from app.models.user import User
-from app.schemas.path import PathRead, ProgressRead, Reschedule, StepRead
+from app.schemas.path import (
+    LessonAnswers,
+    LessonResult,
+    LessonsRead,
+    PathRead,
+    ProgressRead,
+    Reschedule,
+    StepRead,
+)
 from app.services.path_service import PathService
 
 router = APIRouter(prefix="/api", tags=["paths"])
@@ -43,6 +51,22 @@ def get_learning_path(path_id: int, service: ServiceDep, user: UserDep) -> PathR
 @router.post("/learning-steps/{step_id}/start", response_model=StepRead)
 def start_step(step_id: int, service: ServiceDep, user: UserDep) -> StepRead:
     return service.start(step_id, user.id)
+
+
+@router.get("/learning-steps/{step_id}/lessons", response_model=LessonsRead)
+def list_lessons(step_id: int, service: ServiceDep, user: UserDep) -> LessonsRead:
+    return service.lessons(step_id, user.id)
+
+
+@router.post("/learning-steps/{step_id}/lessons/{lesson_number}", response_model=LessonResult)
+def answer_lesson(
+    step_id: int,
+    lesson_number: int,
+    body: LessonAnswers,
+    service: ServiceDep,
+    user: UserDep,
+) -> LessonResult:
+    return service.answer(step_id, lesson_number, user.id, body)
 
 
 @router.post("/learning-steps/{step_id}/complete", response_model=StepRead)

@@ -32,6 +32,18 @@ describe('PathService', () => {
     request.flush({ id: 1, steps: [] });
   });
 
+  it('loads lessons and sends the chosen answers', () => {
+    service.lessons(9).subscribe();
+    const loaded = http.expectOne('/api/learning-steps/9/lessons');
+    expect(loaded.request.method).toBe('GET');
+    loaded.flush({ step_id: 9, lessons: [] });
+
+    service.answer(9, 1, [0, 1]).subscribe();
+    const answered = http.expectOne('/api/learning-steps/9/lessons/1');
+    expect(answered.request.body).toEqual({ choices: [0, 1] });
+    answered.flush({ learned: true, goal_percent: 5 });
+  });
+
   it('completes a step and can move the remaining ones', () => {
     service.complete(9).subscribe();
     const completed = http.expectOne('/api/learning-steps/9/complete');

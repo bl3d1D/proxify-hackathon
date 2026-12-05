@@ -86,6 +86,21 @@ class StepPrerequisite(Base):
     )
 
 
+class LessonProgress(Base):
+    """A lesson the account answered correctly for one step."""
+
+    __tablename__ = "lesson_progress"
+    __table_args__ = (
+        Index("uq_lesson_progress_step", "step_id", "lesson", unique=True),
+        Index("ix_lesson_progress_step_id", "step_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    step_id: Mapped[int] = mapped_column(ForeignKey("learning_steps.id", ondelete="CASCADE"))
+    lesson: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class ProgressEvent(Base):
     """A status change, or a note that the remaining steps were re-dated."""
 
