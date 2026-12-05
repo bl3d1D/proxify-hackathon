@@ -1,0 +1,90 @@
+export interface LearningStep {
+  id: number;
+  path_id: number;
+  skill_id: number | null;
+  custom_name: string | null;
+  title: string;
+  description: string;
+  estimated_minutes: number;
+  position: number;
+  transfer: string;
+  reason: string;
+  status: 'not_started' | 'in_progress' | 'completed';
+  scheduled_start: string;
+  completed_at: string | null;
+  prerequisite_step_ids: number[];
+}
+
+export interface LearningPath {
+  id: number;
+  goal_id: number;
+  analysis_id: number;
+  version: number;
+  total_estimated_minutes: number;
+  weekly_minutes: number;
+  anchor_date: string;
+  ai_status: string;
+  steps: LearningStep[];
+}
+
+export interface ProgressEvent {
+  id: number;
+  step_id: number;
+  from_status: string;
+  to_status: string;
+  note: string;
+  created_at: string;
+}
+
+export interface PathProgress {
+  path_id: number;
+  completed: number;
+  total: number;
+  next_step: LearningStep | null;
+  events: ProgressEvent[];
+}
+
+export interface RescheduleBody {
+  weekly_minutes: number;
+  as_of: string;
+  missed_days: number;
+}
+
+export function dayLabel(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+export function hoursLabel(minutes: number): string {
+  const hours = minutes / 60;
+  const text = Number.isInteger(hours) ? String(hours) : hours.toFixed(1);
+  return `${text} h`;
+}
+
+export function statusLabel(status: string): string {
+  if (status === 'in_progress') {
+    return 'In progress';
+  }
+  if (status === 'completed') {
+    return 'Done';
+  }
+  return 'Not started';
+}
+
+export function todayInTirane(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tirane' }).format(new Date());
+}
+
+export function whenLabel(iso: string): string {
+  return new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Tirane',
+  });
+}

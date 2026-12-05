@@ -1,0 +1,59 @@
+@if (!ready()) {
+  <p class="loading" role="status">Loading your paths…</p>
+} @else {
+  <header class="intro">
+    <h1>Path</h1>
+    <p>
+      Each goal gets a schedule from the hours in Settings. A skill that another skill needs comes
+      first. The schedule is a snapshot of that goal's line.
+    </p>
+  </header>
+
+  @if (error(); as message) {
+    <app-notice tone="danger">{{ message }}</app-notice>
+  }
+
+  @if (cards().length === 0) {
+    <p class="empty">Save a goal first. The path uses the line on that goal.</p>
+  } @else {
+    <div class="entries">
+      @for (card of cards(); track card.goal.id) {
+        <app-card>
+          <h2>{{ card.goal.title }}</h2>
+          @if (card.path; as path) {
+            <p class="hint">{{ hoursLabel(path.weekly_minutes) }} each week.</p>
+            <ol class="steps">
+              @for (step of path.steps; track step.id) {
+                <li [class.done]="step.status === 'completed'">
+                  <p class="name">{{ step.title }}</p>
+                  <p class="meta">
+                    {{ dayLabel(step.scheduled_start) }} · {{ hoursLabel(step.estimated_minutes) }} ·
+                    {{ statusLabel(step.status) }}
+                  </p>
+                  <p class="reason">{{ step.reason }}</p>
+                  @if (step.id === nextId(path)) {
+                    <div class="actions">
+                      @if (step.status === 'not_started') {
+                        <app-button variant="ghost" [disabled]="busy()" (click)="start(step.id)">
+                          Start
+                        </app-button>
+                      }
+                      <app-button variant="primary" [disabled]="busy()" (click)="finish(step.id)">
+                        Done
+                      </app-button>
+                    </div>
+                  }
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="hint">Uses the line on this goal and the hours in Settings.</p>
+            <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
+              Schedule
+            </app-button>
+          }
+        </app-card>
+      }
+    </div>
+  }
+}

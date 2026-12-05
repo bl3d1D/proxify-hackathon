@@ -81,5 +81,49 @@ class GoalSkillInvalid(AppError):
         super().__init__(detail)
 
 
+class PathNotFound(AppError):
+    status_code = 404
+    detail = "Learning path not found."
+
+
+class StepNotFound(AppError):
+    status_code = 404
+    detail = "Learning step not found."
+
+
+class PathEmpty(AppError):
+    status_code = 422
+    detail = "This goal has nothing left to schedule."
+
+
+class PathOrderInvalid(AppError):
+    status_code = 422
+
+    def __init__(self, name: str) -> None:
+        self.detail = f"The path put {name} before the skill it depends on."
+        super().__init__(self.detail)
+
+
+class PrerequisiteOpen(AppError):
+    status_code = 409
+
+    def __init__(self, name: str) -> None:
+        self.detail = f"Finish {name} first."
+        super().__init__(self.detail)
+
+
+class StepClosed(AppError):
+    status_code = 409
+
+    def __init__(self, detail: str) -> None:
+        self.detail = detail
+        super().__init__(detail)
+
+
+class PathFinished(AppError):
+    status_code = 404
+    detail = "This path is finished."
+
+
 class CatalogError(Exception):
     """The copied skill file is not a usable tree. Startup stops."""

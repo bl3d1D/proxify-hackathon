@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, goals, health, profiles, skills
+from app.api.routes import auth, goals, health, paths, profiles, skills
 from app.core.config import get_settings
 from app.core.database import init_engine, session_scope
 from app.core.exceptions import AppError, CatalogError
@@ -54,6 +54,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(profiles.router)
     app.include_router(goals.router)
+    app.include_router(paths.router)
     return app
 
 

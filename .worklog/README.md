@@ -242,6 +242,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked to remove unused APIs and frontend calls.
 - **Commits:** 3e70c83
 
+### D21. A path is a schedule of the latest gap
+
+- **When:** day 1, data
+- **Choice:** Each goal can be scheduled from its latest included missing and refresh items. A parent step blocks the child. A sibling does not. A week holds the profile's weekly minutes. Completing a step, or moving the week, is stored as a progress event. A new budget or missed days move only the steps that are left, and the budget is written back to the profile. The model is not called.
+- **Why:** Slice 3 is the path and progress, on the goals slice 2 already saved.
+- **Agent's role:** The user asked to start slice 3. The agent built the schedule and the two pages.
+- **Commits:**
+
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. A later slice still adds the schedule and progress.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map, and Path can schedule that map. The agent is still later.

@@ -1,0 +1,84 @@
+@if (!ready()) {
+  <p class="loading" role="status">Loading progress…</p>
+} @else {
+  <header class="intro">
+    <h1>Progress</h1>
+    <p>The next step on each goal, and what happens when the week changes.</p>
+  </header>
+
+  @if (notice(); as message) {
+    <app-notice tone="ok">{{ message }}</app-notice>
+  }
+  @if (error(); as message) {
+    <app-notice tone="danger">{{ message }}</app-notice>
+  }
+
+  @if (cards().length === 0) {
+    <p class="empty">Save a goal first, then schedule it on Path.</p>
+  } @else {
+    <div class="entries">
+      @for (card of cards(); track card.goal.id) {
+        <app-card>
+          <h2>{{ card.goal.title }}</h2>
+          @if (card.progress; as progress) {
+            @if (progress.next_step; as next) {
+              <p class="name">Next: {{ next.title }}</p>
+              <p class="meta">
+                {{ dayLabel(next.scheduled_start) }} · {{ hoursLabel(next.estimated_minutes) }}
+              </p>
+              <p class="reason">{{ next.reason }}</p>
+            } @else {
+              <p class="name">This goal is finished.</p>
+            }
+            <p class="meta">{{ progress.completed }} of {{ progress.total }} steps done.</p>
+
+            <div class="form">
+              <app-field
+                label="Hours per week"
+                type="number"
+                [min]="0.5"
+                [max]="40"
+                [step]="0.5"
+                [value]="card.hours"
+                (changed)="setHours(card.goal.id, $event)"
+              />
+              <app-field
+                label="Missed days"
+                type="number"
+                [min]="0"
+                [max]="60"
+                [step]="1"
+                [value]="card.missed"
+                (changed)="setMissed(card.goal.id, $event)"
+              />
+            </div>
+            <p class="hint">
+              This updates the hours in Settings. Other goals keep their dates until you move them.
+            </p>
+            <app-button
+              variant="primary"
+              [disabled]="!canMove(card)"
+              (click)="move(card)"
+            >
+              Move the rest
+            </app-button>
+
+            @if (progress.events.length > 0) {
+              <ul class="events">
+                @for (event of progress.events; track event.id) {
+                  <li>
+                    <p class="reason">{{ event.note }}</p>
+                    <p class="meta">{{ whenLabel(event.created_at) }}</p>
+                  </li>
+                }
+              </ul>
+            }
+          } @else {
+            <p class="hint">This goal has no schedule yet.</p>
+            <a routerLink="/path">Open Path to schedule it.</a>
+          }
+        </app-card>
+      }
+    </div>
+  }
+}

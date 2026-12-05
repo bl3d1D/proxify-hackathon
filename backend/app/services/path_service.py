@@ -1,0 +1,322 @@
+"""Build and update a deterministic path for one goal.
+
+The steps come from that goal's latest gap. A later goal does not change an
+earlier path. This slice does not call a model.
+"""
+
+import json
+from datetime import UTC, datetime
+
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import (
+    GapAnalysisNotFound,
+    GoalNotFound,
+    PathEmpty,
+    PathFinished,
+    PathNotFound,
+    PathOrderInvalid,
+    PrerequisiteOpen,
+    StepClosed,
+    StepNotFound,
+)
+from app.domain.path import (
+    PathOrderError,
+    StepDraft,
+    estimate_minutes,
+    pack,
+    prerequisite_indexes,
+    selected_steps,
+    shifted_start,
+)
+from app.domain.skill_graph import SkillCatalog
+from app.models.goal import Goal
+from app.models.path import LearningPath, LearningStep, ProgressEvent
+from app.models.profile import Profile
+from app.repositories.goal_repository import GoalRepository
+from app.repositories.path_repository import PathRepository
+from app.repositories.profile_repository import ProfileRepository
+from app.schemas.goal import StoredGap
+from app.schemas.path import EventRead, PathRead, ProgressRead, Reschedule, StepRead
+
+NOT_STARTED = "not_started"
+IN_PROGRESS = "in_progress"
+COMPLETED = "completed"
+
+
+class PathService:
+    def __init__(self, session: Session, catalog: SkillCatalog) -> None:
+        self._session = session
+        self._catalog = catalog
+        self._goals = GoalRepository(session)
+        self._profiles = ProfileRepository(session)
+        self._paths = PathRepository(session)
+
+    def create(self, goal_id: int, user_id: int) -> PathRead:
+        _goal, profile = self._owned_goal(goal_id, user_id)
+        analysis = self._goals.latest_analysis(goal_id)
+        if analysis is None:
+            raise GapAnalysisNotFound()
+        stored = StoredGap.model_validate(json.loads(analysis.document))
+        drafts = selected_steps(
+            [
+                StepDraft(
+                    skill_id=item.skill_id,
+                    custom_name=item.custom_name,
+                    name=item.name,
+                    transfer=item.transfer,
+                    bucket=item.bucket,
+                    reason=item.reason,
+                    required_proficiency=item.required_proficiency,
+                    included=item.included,
+                )
+                for item in stored.items
+            ]
+        )
+        if not drafts:
+            raise PathEmpty()
+        parents = {
+            draft.skill_id: self._catalog.require(draft.skill_id).parent_id
+            for draft in drafts
+            if draft.skill_id is not None
+        }
+        try:
+            edges = prerequisite_indexes(drafts, parents)
+        except PathOrderError as exc:
+            raise PathOrderInvalid(exc.name) from exc
+
+        minutes = [estimate_minutes(draft.transfer, draft.required_proficiency) for draft in drafts]
+        anchor = datetime.now(UTC).date()
+        dates = pack(minutes, profile.weekly_minutes, anchor)
+        now = datetime.now(UTC)
+        path = LearningPath(
+            goal_id=goal_id,
+            analysis_id=analysis.id,
+            version=self._paths.next_version(goal_id),
+            total_estimated_minutes=sum(minutes),
+            weekly_minutes=profile.weekly_minutes,
+            anchor_date=anchor,
+            ai_status="not_requested",
+            fallback_reason="",
+            critic_document="",
+            created_at=now,
+        )
+        steps = [
+            LearningStep(
+                skill_id=draft.skill_id,
+                custom_name=draft.custom_name if draft.skill_id is None else None,
+                title=draft.name,
+                description=draft.reason,
+                objectives="",
+                estimated_minutes=amount,
+                priority=index + 1,
+                exercise="",
+                completion_criteria=(
+                    f"Mark this done when you can use {draft.name} for the work this goal asks for."
+                ),
+                reason=draft.reason,
+                transfer=draft.transfer,
+                status=NOT_STARTED,
+                position=index + 1,
+                scheduled_start=dates[index],
+                completed_at=None,
+            )
+            for index, (draft, amount) in enumerate(zip(drafts, minutes, strict=True))
+        ]
+        path.steps = steps
+        self._paths.add(path)
+        for earlier, later in edges:
+            self._paths.add_edge(steps[later].id, steps[earlier].id)
+        return self._read(path)
+
+    def latest(self, goal_id: int, user_id: int) -> PathRead:
+        self._owned_goal(goal_id, user_id)
+        path = self._paths.latest(goal_id)
+        if path is None:
+            raise PathNotFound()
+        return self._read(path)
+
+    def get(self, path_id: int, user_id: int) -> PathRead:
+        path = self._owned_path(path_id, user_id)
+        return self._read(path)
+
+    def start(self, step_id: int, user_id: int) -> StepRead:
+        step = self._owned_step(step_id, user_id)
+        if step.status == COMPLETED:
+            raise StepClosed("This step is already done.")
+        if step.status == IN_PROGRESS:
+            raise StepClosed("This step is already started.")
+        self._require_prerequisites(step)
+        previous = step.status
+        step.status = IN_PROGRESS
+        self._event(step, previous, IN_PROGRESS, f"Started {step.title}.")
+        return self._step_read(step, self._prerequisite_ids(step))
+
+    def complete(self, step_id: int, user_id: int) -> StepRead:
+        step = self._owned_step(step_id, user_id)
+        if step.status == COMPLETED:
+            raise StepClosed("This step is already done.")
+        self._require_prerequisites(step)
+        previous = step.status
+        step.status = COMPLETED
+        step.completed_at = datetime.now(UTC)
+        self._event(step, previous, COMPLETED, f"Finished {step.title}.")
+        return self._step_read(step, self._prerequisite_ids(step))
+
+    def next_step(self, path_id: int, user_id: int) -> StepRead:
+        path = self._owned_path(path_id, user_id)
+        step = _next(path.steps)
+        if step is None:
+            raise PathFinished()
+        return self._step_read(step, self._prerequisite_ids(step))
+
+    def progress(self, path_id: int, user_id: int) -> ProgressRead:
+        path = self._owned_path(path_id, user_id)
+        edges = self._paths.edges(path.id)
+        by_step = _edges_by_step(edges)
+        nxt = _next(path.steps)
+        return ProgressRead(
+            path_id=path.id,
+            completed=sum(1 for step in path.steps if step.status == COMPLETED),
+            total=len(path.steps),
+            next_step=None if nxt is None else self._step_read(nxt, by_step.get(nxt.id, [])),
+            events=[
+                EventRead(
+                    id=event.id,
+                    step_id=event.step_id,
+                    from_status=event.from_status,
+                    to_status=event.to_status,
+                    note=event.note,
+                    created_at=event.created_at,
+                )
+                for event in self._paths.events(path.id)
+            ],
+        )
+
+    def reschedule(self, path_id: int, user_id: int, body: Reschedule) -> PathRead:
+        path = self._owned_path(path_id, user_id)
+        goal, profile = self._owned_goal(path.goal_id, user_id)
+        del goal
+        start = shifted_start(body.as_of, body.missed_days)
+        remaining = [step for step in path.steps if step.status != COMPLETED]
+        if remaining:
+            dates = pack([step.estimated_minutes for step in remaining], body.weekly_minutes, start)
+            for step, day in zip(remaining, dates, strict=True):
+                step.scheduled_start = day
+        path.weekly_minutes = body.weekly_minutes
+        path.anchor_date = start
+        profile.weekly_minutes = body.weekly_minutes
+        profile.updated_at = datetime.now(UTC)
+        note = _reschedule_note(body.weekly_minutes, body.missed_days)
+        target = remaining[0] if remaining else path.steps[-1]
+        self._event(target, target.status, target.status, note)
+        self._session.flush()
+        return self._read(path)
+
+    def _owned_goal(self, goal_id: int, user_id: int) -> tuple[Goal, Profile]:
+        goal = self._goals.get(goal_id)
+        if goal is None:
+            raise GoalNotFound()
+        profile = self._profiles.get(goal.profile_id)
+        if profile is None or profile.user_id != user_id:
+            raise GoalNotFound()
+        return goal, profile
+
+    def _owned_path(self, path_id: int, user_id: int) -> LearningPath:
+        path = self._paths.get(path_id)
+        if path is None:
+            raise PathNotFound()
+        self._owned_goal(path.goal_id, user_id)
+        return path
+
+    def _owned_step(self, step_id: int, user_id: int) -> LearningStep:
+        step = self._paths.get_step(step_id)
+        if step is None:
+            raise StepNotFound()
+        self._owned_goal(step.path.goal_id, user_id)
+        return step
+
+    def _require_prerequisites(self, step: LearningStep) -> None:
+        by_id = {item.id: item for item in step.path.steps}
+        for prerequisite_id in self._prerequisite_ids(step):
+            prerequisite = by_id[prerequisite_id]
+            if prerequisite.status != COMPLETED:
+                raise PrerequisiteOpen(prerequisite.title)
+
+    def _prerequisite_ids(self, step: LearningStep) -> list[int]:
+        return [
+            edge.prerequisite_step_id
+            for edge in self._paths.edges(step.path_id)
+            if edge.step_id == step.id
+        ]
+
+    def _event(self, step: LearningStep, previous: str, status: str, note: str) -> None:
+        self._paths.add_event(
+            ProgressEvent(
+                step_id=step.id,
+                from_status=previous,
+                to_status=status,
+                note=note,
+                created_at=datetime.now(UTC),
+            )
+        )
+
+    def _read(self, path: LearningPath) -> PathRead:
+        by_step = _edges_by_step(self._paths.edges(path.id))
+        steps = sorted(path.steps, key=lambda step: step.position)
+        return PathRead(
+            id=path.id,
+            goal_id=path.goal_id,
+            analysis_id=path.analysis_id,
+            version=path.version,
+            total_estimated_minutes=path.total_estimated_minutes,
+            weekly_minutes=path.weekly_minutes,
+            anchor_date=path.anchor_date,
+            ai_status=path.ai_status,
+            steps=[self._step_read(step, by_step.get(step.id, [])) for step in steps],
+        )
+
+    def _step_read(self, step: LearningStep, prerequisite_ids: list[int]) -> StepRead:
+        return StepRead(
+            id=step.id,
+            path_id=step.path_id,
+            skill_id=step.skill_id,
+            custom_name=step.custom_name,
+            title=step.title,
+            description=step.description,
+            estimated_minutes=step.estimated_minutes,
+            position=step.position,
+            transfer=step.transfer,
+            reason=step.reason,
+            status=step.status,
+            scheduled_start=step.scheduled_start,
+            completed_at=step.completed_at,
+            prerequisite_step_ids=prerequisite_ids,
+        )
+
+
+def _next(steps: list[LearningStep]) -> LearningStep | None:
+    open_steps = [step for step in steps if step.status != COMPLETED]
+    if not open_steps:
+        return None
+    return min(open_steps, key=lambda step: step.position)
+
+
+def _edges_by_step(edges: list) -> dict[int, list[int]]:
+    grouped: dict[int, list[int]] = {}
+    for edge in edges:
+        grouped.setdefault(edge.step_id, []).append(edge.prerequisite_step_id)
+    return grouped
+
+
+def _reschedule_note(weekly_minutes: int, missed_days: int) -> str:
+    hours = weekly_minutes / 60
+    amount = str(int(hours)) if hours.is_integer() else f"{hours:.1f}"
+    unit = "hour" if hours == 1 else "hours"
+    if missed_days == 0:
+        return f"Weekly time is now {amount} {unit}. The remaining steps moved."
+    days = "day" if missed_days == 1 else "days"
+    return (
+        f"Weekly time is now {amount} {unit}. {missed_days} missed {days} "
+        "moved the remaining steps."
+    )
