@@ -4,26 +4,21 @@
 
 .steps {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 1.25rem;
   margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.steps li {
-  flex: 1;
-  min-width: 0;
-}
-
 button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  background: var(--color-card);
-  padding: 0.65rem 0.75rem;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.15rem 0;
   color: var(--color-muted);
   font: inherit;
   text-align: left;
@@ -34,42 +29,21 @@ button.done {
   color: var(--color-ink);
 }
 
-button:not(:disabled):hover .label {
+button.current .label {
   text-decoration: underline;
+  text-underline-offset: 0.2rem;
 }
 
-button.current {
-  border-color: var(--color-pine);
+button:not(:disabled):hover .label {
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
 }
 
 button:disabled {
-  background: var(--color-paper);
+  color: var(--color-muted);
 }
 
 .index {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--color-paper);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
-}
-
-button.current .index {
-  background: var(--color-pine);
-  color: #fff;
-}
-
-button.done .index {
-  background: var(--color-line);
-  color: var(--color-ink);
-}
-
-@media (max-width: 800px) {
-  .steps {
-    flex-direction: column;
-  }
 }

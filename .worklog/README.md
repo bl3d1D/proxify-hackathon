@@ -226,6 +226,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked for this. The agent changed the layout and the sentences.
 - **Commits:** de8a234
 
+### D19. Smaller buttons, plain step headers
+
+- **When:** day 1, interface
+- **Choice:** Buttons use a short padding so they sit close to their label. Step headers are plain text. The active step is underlined, with no rounded box.
+- **Why:** The user asked for tighter buttons and a simple stepper.
+- **Agent's role:** The user asked for this. The agent changed the styles.
+- **Commits:** pending
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. A later slice still adds the schedule and progress.
