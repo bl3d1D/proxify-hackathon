@@ -200,7 +200,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The page waits for saved goals before it picks the map or the steps. Add new goal starts with an empty stack list, not the profile copy. The stepper and the step card render together.
 - **Why:** The user saw the stepper flash before the map, and pre-filled skills when adding another goal.
 - **Agent's role:** The user reported this. The agent fixed it.
-- **Commits:** filled in after this commit
+- **Commits:** b0753a9
 
 ## Anything else
 
