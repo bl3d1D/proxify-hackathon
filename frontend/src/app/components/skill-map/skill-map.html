@@ -2,23 +2,18 @@
   <div class="here">
     <p class="kicker">You are here</p>
     @if (here().length === 0) {
-      <p class="empty">No skills on the current stack yet.</p>
+      <p class="empty">No starting skills for this goal yet.</p>
     } @else {
       <ul class="chips">
         @for (skill of here(); track $index) {
-          <li>
-            {{ skill.name }}
-            @if (skill.parent) {
-              <span class="parent">under {{ skill.parent }}</span>
-            }
-          </li>
+          <li>{{ skill.name }}</li>
         }
       </ul>
     }
   </div>
 
   @if (stops().length === 0) {
-    <p class="empty done">Nothing new to learn. The skills on this goal are already covered.</p>
+    <p class="empty done">Nothing new to learn. You already know what this goal asks for.</p>
   } @else {
     <ol class="stops">
       @for (stop of stops(); track stop.key) {
@@ -27,12 +22,7 @@
           <span class="index">{{ $index + 1 }}</span>
           <div class="stop">
             <div>
-              <p class="name">
-                {{ stop.name }}
-                @if (stop.parent) {
-                  <span class="parent">under {{ stop.parent }}</span>
-                }
-              </p>
+              <p class="name">{{ stop.name }}</p>
               <p class="kind">{{ stop.kind }}</p>
               <p class="reason">{{ stop.reason }}</p>
             </div>

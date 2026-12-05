@@ -12,7 +12,7 @@
     <div class="map-head">
       <div>
         <h1>Your goals</h1>
-        <p>Each goal starts from the stack you entered, then follows one line to the skills you want.</p>
+        <p>Each goal sits beside the others. It starts from the stack you entered, then the steps to learn.</p>
       </div>
       <app-button variant="primary" (click)="startNewGoal()">Add new goal</app-button>
     </div>
@@ -34,8 +34,7 @@
   <app-card>
     <h2>The stack you use now</h2>
     <p class="hint">
-      Search for a skill. If the catalog has it, add that one. If it does not, create it from the
-      same list.
+      Search for a skill. If it is already listed, add it. If it is not, create it from the same list.
     </p>
     <app-field
       label="Search skills"
@@ -90,8 +89,8 @@
   <app-card>
     <h2>The stack you want to learn</h2>
     <p class="hint">
-      Search once. A catalog skill can join the stack, or sit with the skills you might want. A
-      name the catalog does not have is created from that same list.
+      Search once. Add a listed skill to the stack, or to the skills you might want. If it is not
+      listed, create it from the same list.
     </p>
     <app-field
       label="Search skills"

@@ -169,7 +169,7 @@ class GapService:
                 name=name,
                 transfer=ADDED,
                 bucket=BUCKET_MISSING,
-                reason=f"You added {name} to this gap.",
+                reason=f"You added {name} to this path.",
                 origin="added",
                 included=True,
             )

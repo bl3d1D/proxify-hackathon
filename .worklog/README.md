@@ -218,6 +218,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked for this. The agent made it.
 - **Commits:** 0ed4065
 
+### D18. Goals sit side by side, and the path speaks in steps
+
+- **When:** day 1, interface
+- **Choice:** Saved goals line up across the page. A step says what to learn first, such as going through Python before Django, instead of saying one skill is under another.
+- **Why:** The user asked to stop wasting vertical space, and to replace catalog wording with learning advice.
+- **Agent's role:** The user asked for this. The agent changed the layout and the sentences.
+- **Commits:** pending
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. A later slice still adds the schedule and progress.

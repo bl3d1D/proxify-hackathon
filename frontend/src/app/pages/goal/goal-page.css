@@ -1,5 +1,12 @@
 :host {
   display: block;
+}
+
+.intro,
+app-steps,
+app-card,
+app-notice {
+  display: block;
   max-width: 44rem;
 }
 
@@ -24,8 +31,7 @@
 .hint,
 .reason,
 .empty,
-.stale,
-.parent {
+.stale {
   color: var(--color-muted);
   line-height: 1.5;
 }
@@ -43,9 +49,17 @@
 
 .entries {
   display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
+  gap: 1rem;
+  align-items: flex-start;
   margin-top: 1.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+.entry {
+  flex: 0 0 22rem;
+  width: 22rem;
+  max-width: 85vw;
 }
 
 .entry h2 {
@@ -66,7 +80,6 @@
 }
 
 .hint,
-.parent,
 .name,
 .tag,
 .reason,
@@ -77,11 +90,6 @@
 
 .hint {
   margin: 0.5rem 0 0.75rem;
-}
-
-.parent {
-  margin-left: 0.35rem;
-  font-size: 0.875rem;
 }
 
 .results,

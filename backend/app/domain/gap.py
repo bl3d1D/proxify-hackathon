@@ -119,15 +119,12 @@ def _classify(
     held_level = held_levels.get(target.id)
     required = goal.required_proficiency
     if held_level is not None and _RANK[held_level] >= _RANK[required]:
-        reason = (
-            f"{target.name} is in the stack you already have at {held_level}, "
-            f"which meets the required {required}."
-        )
+        reason = f"You already know {target.name} at {held_level}, which is enough for this goal."
         return SKIP, None, reason, held_level
     if held_level is not None:
         reason = (
-            f"{target.name} is in the stack you already have at {held_level}. "
-            f"The goal asks for {required}, so it stays to be strengthened."
+            f"You know {target.name} at {held_level}. "
+            f"This goal needs {required}, so spend time getting stronger at it."
         )
         return REFRESH, None, reason, held_level
 
@@ -137,13 +134,11 @@ def _classify(
         nearest = held_ancestors[0]
         hops = ancestors.index(nearest) + 1
         if hops == 1:
-            reason = (
-                f"{nearest.name} is the parent of {target.name}. {target.name} is still missing."
-            )
+            reason = f"You already know {nearest.name}. {target.name} is the next thing to learn."
         else:
             reason = (
-                f"{nearest.name} is an ancestor of {target.name}, {hops} steps away. "
-                f"{target.name} is still missing."
+                f"You already know {nearest.name}. {target.name} is still {hops} steps ahead, "
+                "so learn the steps between them first."
             )
         return DIRECT, hops, reason, None
 
@@ -156,17 +151,17 @@ def _classify(
     if held_siblings:
         sibling = held_siblings[0]
         parent = catalog.require(target.parent_id) if target.parent_id is not None else None
-        parent_name = parent.name if parent is not None else "the same parent"
+        parent_name = parent.name if parent is not None else "the same foundation"
         reason = (
-            f"{sibling.name} and {target.name} are both children of {parent_name}. "
-            f"{sibling.name} does not cover {target.name}."
+            f"You know {sibling.name}, and {target.name} also builds on {parent_name}. "
+            f"Knowing {sibling.name} does not teach {target.name}, so learn {target.name} itself."
         )
         return PARTIAL, None, reason, None
     if held_descendants:
         child = held_descendants[0]
         reason = (
-            f"{child.name} is under {target.name}. "
-            f"Having {child.name} does not cover {target.name}."
+            f"You know {child.name}, which comes after {target.name}. "
+            f"That does not cover {target.name}, so learn {target.name} first."
         )
         return PARTIAL, None, reason, None
 
@@ -174,16 +169,22 @@ def _classify(
     if related is not None:
         held_skill, shared = related
         reason = (
-            f"{held_skill.name} and {target.name} share {shared.name} as an ancestor. "
-            f"They are not the same skill, and {target.name} is still missing."
+            f"You know {held_skill.name}, and {target.name} also builds on {shared.name}. "
+            f"They are not the same skill, so learn {target.name} itself."
         )
         return RELATED, None, reason, None
 
     sample = _sample_held(catalog, held_levels)
     if sample is None:
-        reason = f"{target.name} does not share a parent with any skill you already have."
+        reason = (
+            f"Nothing you already know leads to {target.name}, "
+            f"so start {target.name} from the beginning."
+        )
     else:
-        reason = f"{sample.name} and {target.name} do not share a parent in the catalog."
+        reason = (
+            f"{sample.name} does not lead to {target.name}, "
+            f"so start {target.name} from the beginning."
+        )
     return UNRELATED, None, reason, None
 
 
@@ -217,10 +218,7 @@ def _prerequisite(catalog: SkillCatalog, target_id: int, ancestor: CatalogSkill)
     chain = catalog.ancestors(target_id)
     index = chain.index(ancestor)
     child = catalog.require(target_id) if index == 0 else chain[index - 1]
-    reason = (
-        f"{ancestor.name} is the parent of {child.name}, "
-        "and it is not in the stack you already have."
-    )
+    reason = f"To learn {child.name}, go through {ancestor.name} first."
     return GapEntry(
         skill_id=ancestor.id,
         custom_name=None,
@@ -243,8 +241,8 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
             transfer=SKIP,
             bucket=BUCKET_SKIP,
             reason=(
-                f"{name} is in the stack you already have at {held_level}, "
-                f"which meets the required {required}. The catalog has no parent for it."
+                f"You already know {name} at {held_level}, which is enough for this goal. "
+                "It is not a listed skill, so there is no earlier step."
             ),
             required_proficiency=required,
             held_proficiency=held_level,
@@ -257,8 +255,8 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
             transfer=REFRESH,
             bucket=BUCKET_REFRESH,
             reason=(
-                f"{name} is in the stack you already have at {held_level}. "
-                f"The goal asks for {required}. The catalog has no parent for it."
+                f"You know {name} at {held_level}. This goal needs {required}. "
+                "It is not a listed skill, so there is no earlier step."
             ),
             required_proficiency=required,
             held_proficiency=held_level,
@@ -269,7 +267,7 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
         name=name,
         transfer=UNRELATED,
         bucket=BUCKET_MISSING,
-        reason=f"{name} is not in the catalog, so no parent link applies. It is still missing.",
+        reason=f"{name} is not a listed skill, so there is no earlier step. Learn it on its own.",
         required_proficiency=required,
     )
 

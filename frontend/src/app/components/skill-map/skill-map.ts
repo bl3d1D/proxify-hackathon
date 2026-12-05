@@ -4,13 +4,11 @@ import { Button } from '../button/button';
 
 export interface MapSkill {
   name: string;
-  parent: string | null;
 }
 
 export interface MapStop {
   key: string;
   name: string;
-  parent: string | null;
   kind: string;
   reason: string;
   skillId: number | null;

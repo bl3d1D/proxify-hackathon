@@ -133,17 +133,6 @@ export class GoalPage {
     this.furthest.set(1);
   }
 
-  protected parentName(skillId: number | null): string | null {
-    if (skillId === null) {
-      return null;
-    }
-    const skill = this.session.catalog().find((item) => item.id === skillId);
-    if (!skill?.parent_id) {
-      return null;
-    }
-    return this.session.catalog().find((item) => item.id === skill.parent_id)?.name ?? null;
-  }
-
   protected heldAlready(skillId: number): boolean {
     return this.held().some((draft) => draft.skillId === skillId);
   }
@@ -367,7 +356,6 @@ export class GoalPage {
     return [...path.analysis.missing, ...path.analysis.refresh].map((item) => ({
       key: item.skill_id === null ? `custom:${item.name}` : String(item.skill_id),
       name: item.name,
-      parent: this.parentName(item.skill_id),
       kind: this.transferLabel(item.transfer),
       reason: item.reason,
       skillId: item.skill_id,
@@ -376,7 +364,18 @@ export class GoalPage {
   }
 
   protected transferLabel(transfer: string): string {
-    return transfer.split('_').join(' ').toUpperCase();
+    return (
+      {
+        prerequisite: 'Learn this first',
+        direct_foundation: 'Next from what you know',
+        partial: 'Close, but not the same',
+        related: 'Nearby, still to learn',
+        unrelated: 'A new direction',
+        refresh: 'Strengthen what you have',
+        skip: 'Already enough',
+        added: 'Added to this path',
+      }[transfer] ?? transfer.split('_').join(' ')
+    );
   }
 
   private markEdited(): void {
@@ -436,10 +435,7 @@ export class GoalPage {
   }
 
   private startsFrom(skills: StartingSkill[]): MapSkill[] {
-    return skills.map((skill) => ({
-      name: skill.name,
-      parent: this.parentName(skill.skill_id),
-    }));
+    return skills.map((skill) => ({ name: skill.name }));
   }
 
   private goalTitle(): string {

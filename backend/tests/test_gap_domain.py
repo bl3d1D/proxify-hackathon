@@ -111,4 +111,4 @@ def test_custom_goal_skill_has_no_inferred_parent() -> None:
     )
     assert len(entries) == 1
     assert entries[0].transfer == UNRELATED
-    assert "not in the catalog" in entries[0].reason
+    assert "not a listed skill" in entries[0].reason
