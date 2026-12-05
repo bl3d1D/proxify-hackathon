@@ -240,7 +240,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Remove goal edit, goal skill replace, gap skill add, and skill presets from the HTTP API. The Angular client only creates goals, runs the gap, lists goals, and removes a stop. Settings still patches the profile. Profile skill routes stay for tests and for goals saved without a starting stack.
 - **Why:** The review found dead routes and client methods after each goal started carrying its own stack.
 - **Agent's role:** The user asked to remove unused APIs and frontend calls.
-- **Commits:** pending
+- **Commits:** 3e70c83
 
 ## Anything else
 
