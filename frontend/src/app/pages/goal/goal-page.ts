@@ -357,26 +357,7 @@ export class GoalPage {
   }
 
   protected transferLabel(transfer: string): string {
-    switch (transfer) {
-      case 'prerequisite':
-        return 'Prerequisite';
-      case 'direct_foundation':
-        return 'Direct foundation';
-      case 'partial':
-        return 'Partial';
-      case 'related':
-        return 'Related';
-      case 'unrelated':
-        return 'Unrelated';
-      case 'refresh':
-        return 'Refresh';
-      case 'skip':
-        return 'Already covered';
-      case 'added':
-        return 'Added';
-      default:
-        return transfer;
-    }
+    return transfer.split('_').join(' ').toUpperCase();
   }
 
   private markEdited(): void {

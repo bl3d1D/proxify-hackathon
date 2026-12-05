@@ -4,7 +4,7 @@ import { GoalPage } from './pages/goal/goal-page';
 import { SettingsPage } from './pages/settings/settings-page';
 import { ShellPage } from './pages/shell/shell-page';
 import { HomePage } from './pages/home/home-page';
-import { authGuard } from './services/auth/auth.guard';
+import { authGuard } from './guards/auth/auth.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: HomePage },
