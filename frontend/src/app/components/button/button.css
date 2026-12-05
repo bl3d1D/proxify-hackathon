@@ -77,7 +77,8 @@
   color: var(--color-pine);
 }
 
-.btn.text:hover {
+.btn.text:hover:not(:disabled),
+.btn.danger:hover:not(:disabled) {
   text-decoration: underline;
 }
 

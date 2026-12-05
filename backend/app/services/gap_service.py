@@ -1,7 +1,8 @@
 """Goals and the deterministic gap.
 
-The classification lives in ``app.domain.gap``. This service loads the account's
-profile, stores the goal, and keeps add or remove edits on the saved analysis.
+The classification lives in ``app.domain.gap``. This service stores each goal
+with the stack it started from. That start is what the gap is classified
+against. A goal saved before starting stacks existed still uses the profile.
 """
 
 import json
@@ -48,6 +49,8 @@ from app.schemas.goal import (
     GoalSkillReplace,
     GoalSkillWrite,
     GoalUpdate,
+    StartingSkillRead,
+    StartingSkillWrite,
     StoredGap,
     StoredGapItem,
 )
@@ -70,6 +73,7 @@ class GapService:
     def create_goal(self, profile_id: int, user_id: int, data: GoalCreate) -> GoalRead:
         self._owned_profile(profile_id, user_id)
         self._validate_targets(data.kind.value, data.skills)
+        self._validate_names(_from_start(data.starting_skills))
         now = datetime.now(UTC)
         goal = Goal(
             profile_id=profile_id,
@@ -80,7 +84,8 @@ class GapService:
             updated_at=now,
         )
         self._goals.add(goal)
-        self._write_skills(goal, data.skills)
+        self._replace_role(goal, data.skills, "target")
+        self._replace_role(goal, _from_start(data.starting_skills), "start")
         return self._goal_read(goal)
 
     def get_goal(self, goal_id: int, user_id: int) -> GoalRead:
@@ -105,24 +110,13 @@ class GapService:
     def replace_skills(self, goal_id: int, user_id: int, data: GoalSkillReplace) -> GoalRead:
         goal, _profile = self._owned_goal(goal_id, user_id)
         self._validate_targets(goal.kind, data.skills)
-        self._write_skills(goal, data.skills)
+        self._replace_role(goal, data.skills, "target")
         goal.updated_at = datetime.now(UTC)
         self._session.flush()
         return self._goal_read(goal)
 
     def analyze(self, goal_id: int, user_id: int) -> GapAnalysisRead:
         goal, profile = self._owned_goal(goal_id, user_id)
-        if not goal.skills:
-            raise GoalSkillInvalid("Add at least one skill to the goal.")
-        self._validate_targets(goal.kind, _writes(goal))
-        held = tuple(
-            HeldSkill(
-                skill_id=row.skill_id,
-                custom_name=row.custom_name,
-                proficiency=row.proficiency,
-            )
-            for row in profile.skills
-        )
         targets = tuple(
             GoalTarget(
                 skill_id=row.skill_id,
@@ -130,7 +124,12 @@ class GapService:
                 required_proficiency=row.required_proficiency,
             )
             for row in goal.skills
+            if row.role == "target"
         )
+        if not targets:
+            raise GoalSkillInvalid("Add at least one skill to the goal.")
+        self._validate_targets(goal.kind, _writes(goal))
+        held = _held(goal, profile)
         entries = analyze(self._catalog, held, targets)
         stored = StoredGap(items=[_stored(entry) for entry in entries])
         analysis = GapAnalysis(
@@ -217,6 +216,9 @@ class GapService:
     def _validate_targets(self, kind: str, skills: list[GoalSkillWrite]) -> None:
         if kind == "stack" and (len(skills) != 1 or skills[0].skill_id is None):
             raise GoalSkillInvalid("A new stack is one catalog skill.")
+        self._validate_names(skills)
+
+    def _validate_names(self, skills: list[GoalSkillWrite]) -> None:
         catalog_ids = [skill.skill_id for skill in skills if skill.skill_id is not None]
         if len(catalog_ids) != len(set(catalog_ids)):
             raise GoalSkillInvalid("List each catalog skill once.")
@@ -229,8 +231,10 @@ class GapService:
             if skill_id not in self._catalog.by_id:
                 raise UnknownCatalogSkill(skill_id)
 
-    def _write_skills(self, goal: Goal, skills: list[GoalSkillWrite]) -> None:
-        goal.skills.clear()
+    def _replace_role(self, goal: Goal, skills: list[GoalSkillWrite], role: str) -> None:
+        for row in list(goal.skills):
+            if row.role == role:
+                goal.skills.remove(row)
         self._session.flush()
         for skill in skills:
             goal.skills.append(
@@ -238,12 +242,14 @@ class GapService:
                     skill_id=skill.skill_id,
                     custom_name=skill.custom_name,
                     required_proficiency=skill.required_proficiency.value,
+                    role=role,
                 )
             )
         self._session.flush()
 
     def _goal_read(self, goal: Goal) -> GoalRead:
         skills: list[GoalSkillRead] = []
+        starting: list[StartingSkillRead] = []
         for row in goal.skills:
             if row.skill_id is not None:
                 name = self._catalog.require(row.skill_id).name
@@ -251,6 +257,16 @@ class GapService:
             else:
                 name = row.custom_name or ""
                 custom_name = row.custom_name
+            if row.role == "start":
+                starting.append(
+                    StartingSkillRead(
+                        skill_id=row.skill_id,
+                        name=name,
+                        custom_name=custom_name,
+                        proficiency=Proficiency(row.required_proficiency),
+                    )
+                )
+                continue
             skills.append(
                 GoalSkillRead(
                     skill_id=row.skill_id,
@@ -266,13 +282,16 @@ class GapService:
             kind=GoalKind(goal.kind),
             description=goal.description,
             skills=skills,
+            starting_skills=starting,
         )
 
     def _present(self, analysis: GapAnalysis, goal: Goal, profile: Profile) -> GapAnalysisRead:
         stored = _load(analysis.document)
         visible = [item for item in stored.items if item.included]
         created = _aware(analysis.created_at)
-        fresh = created >= _aware(goal.updated_at) and created >= _aware(profile.updated_at)
+        fresh = created >= _aware(goal.updated_at)
+        if not any(row.role == "start" for row in goal.skills):
+            fresh = fresh and created >= _aware(profile.updated_at)
         return GapAnalysisRead(
             id=analysis.id,
             goal_id=analysis.goal_id,
@@ -294,7 +313,40 @@ def _writes(goal: Goal) -> list[GoalSkillWrite]:
             required_proficiency=Proficiency(row.required_proficiency),
         )
         for row in goal.skills
+        if row.role == "target"
     ]
+
+
+def _from_start(skills: list[StartingSkillWrite]) -> list[GoalSkillWrite]:
+    return [
+        GoalSkillWrite(
+            skill_id=skill.skill_id,
+            custom_name=skill.custom_name,
+            required_proficiency=skill.proficiency,
+        )
+        for skill in skills
+    ]
+
+
+def _held(goal: Goal, profile: Profile) -> tuple[HeldSkill, ...]:
+    starts = [row for row in goal.skills if row.role == "start"]
+    if starts:
+        return tuple(
+            HeldSkill(
+                skill_id=row.skill_id,
+                custom_name=row.custom_name,
+                proficiency=row.required_proficiency,
+            )
+            for row in starts
+        )
+    return tuple(
+        HeldSkill(
+            skill_id=row.skill_id,
+            custom_name=row.custom_name,
+            proficiency=row.proficiency,
+        )
+        for row in profile.skills
+    )
 
 
 def _stored(entry: GapEntry) -> StoredGapItem:

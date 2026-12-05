@@ -47,6 +47,13 @@
   font-size: 0.875rem;
 }
 
+.parent {
+  margin-left: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
 .stops {
   margin: 0;
   padding: 0.25rem 0 0;

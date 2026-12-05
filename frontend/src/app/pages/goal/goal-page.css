@@ -41,9 +41,15 @@
   gap: 1rem;
 }
 
-.titles {
-  margin: 0.75rem 0 0;
-  color: var(--color-ink);
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.entry h2 {
+  margin-bottom: 0.75rem;
 }
 
 @media (max-width: 800px) {

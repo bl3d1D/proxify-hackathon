@@ -36,6 +36,7 @@ describe('GoalService', () => {
         kind: 'stack',
         description: '',
         skills: [{ skill_id: 181, custom_name: null, required_proficiency: 'beginner' }],
+        starting_skills: [{ skill_id: 9, custom_name: null, proficiency: 'intermediate' }],
       })
       .subscribe();
 

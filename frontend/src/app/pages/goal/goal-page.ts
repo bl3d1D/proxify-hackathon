@@ -6,17 +6,17 @@ import { Button } from '../../components/button/button';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
-import { MapStop, SkillMap } from '../../components/skill-map/skill-map';
+import { MapSkill, MapStop, SkillMap } from '../../components/skill-map/skill-map';
 import { Steps } from '../../components/steps/steps';
-import { GapAnalysis, GoalKind, GoalSkillWrite } from '../../services/goal/goal.models';
-import { GoalService } from '../../services/goal/goal.service';
 import {
-  CatalogSkill,
-  PROFICIENCIES,
-  Proficiency,
-  Profile,
-} from '../../services/profile/profile.models';
-import { ProfileService } from '../../services/profile/profile.service';
+  GapAnalysis,
+  GoalKind,
+  GoalSkillWrite,
+  StartingSkill,
+  StartingSkillWrite,
+} from '../../services/goal/goal.models';
+import { GoalService } from '../../services/goal/goal.service';
+import { CatalogSkill, PROFICIENCIES, Proficiency } from '../../services/profile/profile.models';
 import { SessionService } from '../../services/session/session.service';
 
 interface HeldDraft {
@@ -35,8 +35,15 @@ interface TargetDraft {
   required: Proficiency;
 }
 
+interface SkillChoice {
+  skillId: number | null;
+  name: string;
+  create: boolean;
+}
+
 interface SavedPath {
   title: string;
+  starts: MapSkill[];
   analysis: GapAnalysis;
 }
 
@@ -48,7 +55,6 @@ interface SavedPath {
 })
 export class GoalPage {
   private readonly goals = inject(GoalService);
-  private readonly profiles = inject(ProfileService);
   private readonly session = inject(SessionService);
 
   protected readonly stepLabels = ['Current stack', 'What you want'];
@@ -60,54 +66,22 @@ export class GoalPage {
   protected readonly furthest = signal(0);
   protected readonly heldQuery = signal('');
   protected readonly goalQuery = signal('');
-  protected readonly customHeld = signal('');
-  protected readonly customExtra = signal('');
   protected readonly stackPresetId = signal<string | null>(null);
   protected readonly stackTargets = signal<TargetDraft[]>([]);
   protected readonly extraTargets = signal<TargetDraft[]>([]);
-  protected readonly goalId = signal<number | null>(null);
-  protected readonly storedKind = signal<GoalKind>('project');
   protected readonly edited = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = linkedSignal(() => this.session.notice());
   protected readonly held = signal<HeldDraft[]>([]);
 
-  protected readonly heldResults = computed(() => this.matchCatalog(this.heldQuery()));
-  protected readonly goalResults = computed(() => this.matchCatalog(this.goalQuery()));
+  protected readonly heldChoices = computed(() => this.choices(this.heldQuery()));
+  protected readonly goalChoices = computed(() => this.choices(this.goalQuery()));
 
   protected readonly canSave = computed(
     () => !this.busy() && this.session.profile() !== null && this.stackTargets().length > 0,
   );
   protected readonly reachable = computed(() => (this.held().length === 0 ? 0 : this.furthest()));
-  protected readonly hereNames = computed(() =>
-    (this.session.profile()?.skills ?? []).map(
-      (skill) => skill.skill_name ?? skill.custom_name ?? 'Skill',
-    ),
-  );
-  protected readonly goalTitles = computed(() => this.paths().map((path) => path.title));
-  protected readonly mapStops = computed(() => {
-    const seen = new Set<string>();
-    const stops: MapStop[] = [];
-    for (const path of this.paths()) {
-      for (const item of [...path.analysis.missing, ...path.analysis.refresh]) {
-        const key = item.skill_id === null ? `custom:${item.name}` : String(item.skill_id);
-        if (seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
-        stops.push({
-          key,
-          name: item.name,
-          kind: this.transferLabel(item.transfer),
-          reason: item.reason,
-          skillId: item.skill_id,
-          analysisId: path.analysis.id,
-        });
-      }
-    }
-    return stops;
-  });
 
   constructor() {
     void this.load();
@@ -125,15 +99,11 @@ export class GoalPage {
     this.step.set(0);
     this.furthest.set(0);
     this.held.set([]);
-    this.goalId.set(null);
-    this.storedKind.set('project');
     this.stackPresetId.set(null);
     this.stackTargets.set([]);
     this.extraTargets.set([]);
     this.heldQuery.set('');
     this.goalQuery.set('');
-    this.customHeld.set('');
-    this.customExtra.set('');
     this.error.set(null);
     this.notice.set(null);
   }
@@ -142,14 +112,12 @@ export class GoalPage {
     if (this.paths().length === 0) {
       return;
     }
-    this.held.set((this.session.profile()?.skills ?? []).map((skill) => this.toHeld(skill)));
+    this.held.set([]);
     this.stackTargets.set([]);
     this.extraTargets.set([]);
     this.stackPresetId.set(null);
     this.heldQuery.set('');
     this.goalQuery.set('');
-    this.customHeld.set('');
-    this.customExtra.set('');
     this.step.set(0);
     this.error.set(null);
     this.notice.set(null);
@@ -167,7 +135,7 @@ export class GoalPage {
 
   protected parentName(skillId: number | null): string | null {
     if (skillId === null) {
-      return 'Not in the catalog';
+      return null;
     }
     const skill = this.session.catalog().find((item) => item.id === skillId);
     if (!skill?.parent_id) {
@@ -188,6 +156,35 @@ export class GoalPage {
     return this.extraTargets().some((target) => target.skillId === skillId);
   }
 
+  protected pickHeld(choice: SkillChoice): void {
+    if (choice.skillId === null) {
+      this.addNamedHeld(choice.name);
+      return;
+    }
+    const skill = this.session.catalog().find((item) => item.id === choice.skillId);
+    if (!skill || this.heldAlready(skill.id)) {
+      return;
+    }
+    this.addHeld(skill);
+    this.heldQuery.set('');
+  }
+
+  protected pickGoal(choice: SkillChoice, list: 'stack' | 'extra'): void {
+    if (choice.skillId === null) {
+      this.addNamedTarget(list, choice.name);
+      return;
+    }
+    const skill = this.session.catalog().find((item) => item.id === choice.skillId);
+    if (!skill) {
+      return;
+    }
+    if (list === 'stack') {
+      this.addToStack(skill);
+    } else {
+      this.addExtra(skill);
+    }
+  }
+
   protected addHeld(skill: CatalogSkill): void {
     if (this.heldAlready(skill.id)) {
       return;
@@ -206,12 +203,12 @@ export class GoalPage {
     this.markEdited();
   }
 
-  protected addCustomHeld(): void {
-    const name = this.customHeld().trim();
-    if (!name) {
+  private addNamedHeld(name: string): void {
+    const label = name.trim();
+    if (!label) {
       return;
     }
-    if (this.held().some((draft) => draft.customName?.toLowerCase() === name.toLowerCase())) {
+    if (this.held().some((draft) => draft.customName?.toLowerCase() === label.toLowerCase())) {
       this.error.set('That skill is already on your current stack.');
       return;
     }
@@ -220,13 +217,13 @@ export class GoalPage {
       {
         rowId: null,
         skillId: null,
-        customName: name,
-        label: name,
+        customName: label,
+        label,
         proficiency: 'intermediate',
         years: 0,
       },
     ]);
-    this.customHeld.set('');
+    this.heldQuery.set('');
     this.markEdited();
   }
 
@@ -267,21 +264,38 @@ export class GoalPage {
     this.markEdited();
   }
 
-  protected addCustomExtra(): void {
-    const name = this.customExtra().trim();
-    if (!name) {
+  private addNamedTarget(list: 'stack' | 'extra', name: string): void {
+    const label = name.trim();
+    if (!label) {
       return;
     }
-    if (this.extraTargets().some((target) => target.customName?.toLowerCase() === name.toLowerCase())) {
+    const taken = [...this.stackTargets(), ...this.extraTargets()].some(
+      (target) => target.customName?.toLowerCase() === label.toLowerCase(),
+    );
+    if (taken) {
       this.error.set('That skill is already on the list.');
       return;
     }
-    this.extraTargets.update((targets) => [
-      ...targets,
-      { skillId: null, customName: name, name, required: 'beginner' },
-    ]);
-    this.customExtra.set('');
+    const target: TargetDraft = {
+      skillId: null,
+      customName: label,
+      name: label,
+      required: 'beginner',
+    };
+    if (list === 'stack') {
+      this.stackTargets.update((targets) => [...targets, target]);
+    } else {
+      this.extraTargets.update((targets) => [...targets, target]);
+    }
+    this.goalQuery.set('');
     this.markEdited();
+  }
+
+  protected namedTaken(name: string): boolean {
+    const key = name.toLowerCase();
+    return [...this.stackTargets(), ...this.extraTargets()].some(
+      (target) => target.customName?.toLowerCase() === key,
+    );
   }
 
   protected setRequired(list: 'stack' | 'extra', index: number, value: Proficiency): void {
@@ -316,18 +330,11 @@ export class GoalPage {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.syncHeld(profileId);
-      const fresh = await firstValueFrom(this.profiles.getProfile(profileId));
-      this.session.setProfile(fresh);
       const saved = await this.saveGoal(profileId);
-      this.paths.update((paths) => [
-        ...paths.filter((path) => path.analysis.goal_id !== saved.analysis.goal_id),
-        saved,
-      ]);
-      this.goalId.set(null);
+      this.paths.update((paths) => [...paths, saved]);
       this.drafting.set(false);
       this.edited.set(false);
-      this.notice.set('Saved. Follow the map from the top.');
+      this.notice.set('Saved. This goal starts from the stack you entered.');
       setTimeout(() => document.getElementById('map')?.scrollIntoView({ block: 'start' }));
     } catch (error) {
       this.error.set(this.readError(error));
@@ -356,6 +363,18 @@ export class GoalPage {
     }
   }
 
+  protected stopsFor(path: SavedPath): MapStop[] {
+    return [...path.analysis.missing, ...path.analysis.refresh].map((item) => ({
+      key: item.skill_id === null ? `custom:${item.name}` : String(item.skill_id),
+      name: item.name,
+      parent: this.parentName(item.skill_id),
+      kind: this.transferLabel(item.transfer),
+      reason: item.reason,
+      skillId: item.skill_id,
+      analysisId: path.analysis.id,
+    }));
+  }
+
   protected transferLabel(transfer: string): string {
     return transfer.split('_').join(' ').toUpperCase();
   }
@@ -364,6 +383,25 @@ export class GoalPage {
     this.edited.set(true);
     this.error.set(null);
     this.notice.set(null);
+  }
+
+  private choices(term: string): SkillChoice[] {
+    const query = term.trim();
+    if (query.length === 0) {
+      return [];
+    }
+    const found: SkillChoice[] = this.matchCatalog(query).map((skill) => ({
+      skillId: skill.id,
+      name: skill.name,
+      create: false,
+    }));
+    const exact = this.session
+      .catalog()
+      .some((skill) => skill.name.toLowerCase() === query.toLowerCase());
+    if (!exact && query.length <= 200) {
+      found.push({ skillId: null, name: query, create: true });
+    }
+    return found;
   }
 
   private matchCatalog(term: string): CatalogSkill[] {
@@ -377,17 +415,6 @@ export class GoalPage {
       .slice(0, 8);
   }
 
-  private toHeld(skill: Profile['skills'][number]): HeldDraft {
-    return {
-      rowId: skill.id,
-      skillId: skill.skill_id,
-      customName: skill.custom_name,
-      label: skill.skill_name ?? skill.custom_name ?? 'Skill',
-      proficiency: skill.proficiency,
-      years: skill.years_experience,
-    };
-  }
-
   private toTarget(skill: CatalogSkill): TargetDraft {
     return { skillId: skill.id, customName: null, name: skill.name, required: 'beginner' };
   }
@@ -397,6 +424,21 @@ export class GoalPage {
       skill_id: target.skillId,
       custom_name: target.customName,
       required_proficiency: target.required,
+    }));
+  }
+
+  private startingWrites(): StartingSkillWrite[] {
+    return this.held().map((draft) => ({
+      skill_id: draft.skillId,
+      custom_name: draft.customName,
+      proficiency: draft.proficiency,
+    }));
+  }
+
+  private startsFrom(skills: StartingSkill[]): MapSkill[] {
+    return skills.map((skill) => ({
+      name: skill.name,
+      parent: this.parentName(skill.skill_id),
     }));
   }
 
@@ -422,58 +464,22 @@ export class GoalPage {
     return `stack:ids:${ids.join(',')}`;
   }
 
-  private async syncHeld(profileId: number): Promise<void> {
-    const drafts = this.held();
-    const kept = new Set(drafts.flatMap((draft) => (draft.rowId === null ? [] : [draft.rowId])));
-    for (const rowId of this.session.profile()?.skills.map((skill) => skill.id) ?? []) {
-      if (!kept.has(rowId)) {
-        await firstValueFrom(this.profiles.deleteSkill(profileId, rowId));
-      }
-    }
-    for (const draft of drafts) {
-      if (draft.rowId === null) {
-        await firstValueFrom(
-          this.profiles.addSkill(profileId, {
-            skill_id: draft.skillId,
-            custom_name: draft.customName,
-            proficiency: draft.proficiency,
-            years_experience: draft.years,
-          }),
-        );
-      } else {
-        await firstValueFrom(
-          this.profiles.updateSkill(profileId, draft.rowId, {
-            proficiency: draft.proficiency,
-            years_experience: draft.years,
-          }),
-        );
-      }
-    }
-  }
-
   private async saveGoal(profileId: number): Promise<SavedPath> {
     const skills = this.goalSkillWrites();
     const kind: GoalKind = skills.length === 1 && skills[0].skill_id !== null ? 'stack' : 'project';
-    const body = { title: this.goalTitle(), kind, description: this.goalDescription() };
-    let goalId = this.goalId();
-    if (goalId === null) {
-      const created = await firstValueFrom(this.goals.create(profileId, { ...body, skills }));
-      goalId = created.id;
-      this.goalId.set(goalId);
-    } else if (kind === 'project' && this.storedKind() === 'stack') {
-      await firstValueFrom(this.goals.update(goalId, body));
-      await firstValueFrom(this.goals.replaceSkills(goalId, skills));
-    } else if (kind === 'stack' && this.storedKind() === 'project') {
-      await firstValueFrom(this.goals.replaceSkills(goalId, skills));
-      await firstValueFrom(this.goals.update(goalId, body));
-    } else {
-      await firstValueFrom(this.goals.update(goalId, body));
-      await firstValueFrom(this.goals.replaceSkills(goalId, skills));
-    }
-    this.storedKind.set(kind);
+    const created = await firstValueFrom(
+      this.goals.create(profileId, {
+        title: this.goalTitle(),
+        kind,
+        description: this.goalDescription(),
+        skills,
+        starting_skills: this.startingWrites(),
+      }),
+    );
     return {
-      title: body.title,
-      analysis: await firstValueFrom(this.goals.analyze(goalId)),
+      title: created.title,
+      starts: this.startsFrom(created.starting_skills),
+      analysis: await firstValueFrom(this.goals.analyze(created.id)),
     };
   }
 
@@ -491,6 +497,7 @@ export class GoalPage {
         try {
           saved.push({
             title: goal.title,
+            starts: this.startsFrom(goal.starting_skills),
             analysis: await firstValueFrom(this.goals.latest(goal.id)),
           });
         } catch (error) {

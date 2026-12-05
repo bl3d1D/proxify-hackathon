@@ -34,6 +34,10 @@ button.done {
   color: var(--color-ink);
 }
 
+button:not(:disabled):hover .label {
+  text-decoration: underline;
+}
+
 button.current {
   border-color: var(--color-pine);
 }

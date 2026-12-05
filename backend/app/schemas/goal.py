@@ -27,11 +27,28 @@ class GoalSkillWrite(BaseModel):
         return self
 
 
+class StartingSkillWrite(BaseModel):
+    skill_id: int | None = None
+    custom_name: str | None = Field(default=None, max_length=200)
+    proficiency: Proficiency = Proficiency.beginner
+
+    @model_validator(mode="after")
+    def one_identity(self) -> "StartingSkillWrite":
+        custom = self.custom_name.strip() if self.custom_name is not None else None
+        if custom == "":
+            custom = None
+        if (self.skill_id is not None) == (custom is not None):
+            raise ValueError("Provide a catalog skill or a custom name, not both.")
+        self.custom_name = custom
+        return self
+
+
 class GoalCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     kind: GoalKind
     description: str = Field(default="", max_length=500)
     skills: list[GoalSkillWrite] = Field(default_factory=list)
+    starting_skills: list[StartingSkillWrite] = Field(default_factory=list)
 
     @field_validator("title", "description")
     @classmethod
@@ -69,6 +86,13 @@ class GoalSkillRead(BaseModel):
     required_proficiency: Proficiency
 
 
+class StartingSkillRead(BaseModel):
+    skill_id: int | None
+    name: str
+    custom_name: str | None
+    proficiency: Proficiency
+
+
 class GoalRead(BaseModel):
     id: int
     profile_id: int
@@ -76,6 +100,7 @@ class GoalRead(BaseModel):
     kind: GoalKind
     description: str
     skills: list[GoalSkillRead]
+    starting_skills: list[StartingSkillRead] = Field(default_factory=list)
 
 
 class GapItemRead(BaseModel):

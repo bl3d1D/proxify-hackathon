@@ -151,6 +151,61 @@ def test_a_stack_is_one_catalog_skill(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_each_goal_keeps_the_stack_it_started_from(client: TestClient) -> None:
+    profile = _create(client, "Separate Goals")
+    headers = _headers(str(profile["access_token"]))
+    client.post(
+        f"/api/profiles/{profile['id']}/skills",
+        headers=headers,
+        json={"skill_id": 75, "proficiency": "expert", "years_experience": 5},
+    )
+    first = client.post(
+        f"/api/profiles/{profile['id']}/goals",
+        headers=headers,
+        json={
+            "title": "Learn Angular",
+            "kind": "stack",
+            "skills": [{"skill_id": 181, "required_proficiency": "beginner"}],
+            "starting_skills": [{"skill_id": 9, "proficiency": "intermediate"}],
+        },
+    )
+    assert first.status_code == 201
+    assert first.json()["starting_skills"] == [
+        {
+            "skill_id": 9,
+            "name": "React.js",
+            "custom_name": None,
+            "proficiency": "intermediate",
+        }
+    ]
+    first_gap = client.post(f"/api/goals/{first.json()['id']}/gap-analysis", headers=headers)
+    assert first_gap.status_code == 201
+    angular = next(item for item in first_gap.json()["missing"] if item["name"] == "Angular")
+    assert angular["transfer"] == "related"
+    assert "React.js" in angular["reason"]
+
+    second = client.post(
+        f"/api/profiles/{profile['id']}/goals",
+        headers=headers,
+        json={
+            "title": "Learn Django",
+            "kind": "stack",
+            "skills": [{"skill_id": 57, "required_proficiency": "beginner"}],
+            "starting_skills": [{"skill_id": 7, "proficiency": "beginner"}],
+        },
+    )
+    assert second.status_code == 201
+    second_gap = client.post(f"/api/goals/{second.json()['id']}/gap-analysis", headers=headers)
+    assert second_gap.status_code == 201
+    assert [item["name"] for item in second_gap.json()["missing"]] == ["Python", "Django"]
+    assert second_gap.json()["missing"][-1]["transfer"] == "unrelated"
+
+    latest = client.get(f"/api/goals/{first.json()['id']}/gap-analysis", headers=headers)
+    angular = next(item for item in latest.json()["missing"] if item["name"] == "Angular")
+    assert angular["transfer"] == "related"
+    assert latest.json()["fresh"] is True
+
+
 def test_rerun_uses_the_profile_as_it_is_now(client: TestClient) -> None:
     profile = _create(client, "Rerun Gap")
     headers = _headers(str(profile["access_token"]))

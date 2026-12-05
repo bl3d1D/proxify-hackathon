@@ -120,12 +120,13 @@ def _classify(
     required = goal.required_proficiency
     if held_level is not None and _RANK[held_level] >= _RANK[required]:
         reason = (
-            f"{target.name} is on the profile at {held_level}, which meets the required {required}."
+            f"{target.name} is in the stack you already have at {held_level}, "
+            f"which meets the required {required}."
         )
         return SKIP, None, reason, held_level
     if held_level is not None:
         reason = (
-            f"{target.name} is on the profile at {held_level}. "
+            f"{target.name} is in the stack you already have at {held_level}. "
             f"The goal asks for {required}, so it stays to be strengthened."
         )
         return REFRESH, None, reason, held_level
@@ -180,7 +181,7 @@ def _classify(
 
     sample = _sample_held(catalog, held_levels)
     if sample is None:
-        reason = f"{target.name} does not share a parent with any skill on the profile."
+        reason = f"{target.name} does not share a parent with any skill you already have."
     else:
         reason = f"{sample.name} and {target.name} do not share a parent in the catalog."
     return UNRELATED, None, reason, None
@@ -216,7 +217,10 @@ def _prerequisite(catalog: SkillCatalog, target_id: int, ancestor: CatalogSkill)
     chain = catalog.ancestors(target_id)
     index = chain.index(ancestor)
     child = catalog.require(target_id) if index == 0 else chain[index - 1]
-    reason = f"{ancestor.name} is the parent of {child.name}, and it is not on the profile."
+    reason = (
+        f"{ancestor.name} is the parent of {child.name}, "
+        "and it is not in the stack you already have."
+    )
     return GapEntry(
         skill_id=ancestor.id,
         custom_name=None,
@@ -239,7 +243,7 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
             transfer=SKIP,
             bucket=BUCKET_SKIP,
             reason=(
-                f"{name} is on the profile at {held_level}, "
+                f"{name} is in the stack you already have at {held_level}, "
                 f"which meets the required {required}. The catalog has no parent for it."
             ),
             required_proficiency=required,
@@ -253,7 +257,7 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
             transfer=REFRESH,
             bucket=BUCKET_REFRESH,
             reason=(
-                f"{name} is on the profile at {held_level}. "
+                f"{name} is in the stack you already have at {held_level}. "
                 f"The goal asks for {required}. The catalog has no parent for it."
             ),
             required_proficiency=required,

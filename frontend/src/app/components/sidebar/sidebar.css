@@ -26,6 +26,10 @@
   text-decoration: none;
 }
 
+.brand:hover {
+  text-decoration: underline;
+}
+
 .product {
   font-family: var(--font-serif);
   font-size: 0.95rem;
@@ -67,6 +71,10 @@
 .link:hover,
 .link.active {
   background: var(--color-paper);
+}
+
+.link:hover {
+  text-decoration: underline;
 }
 
 .logout {

@@ -1,24 +1,21 @@
 @if (!ready()) {
-  <p class="loading" role="status">Loading your goal…</p>
+  <p class="loading" role="status">Loading your goals…</p>
 } @else {
 <header class="intro">
   @if (drafting()) {
     <h1>Where you are going</h1>
     <p>
       Two steps. First the stack you use now. Then the stack you want to learn, and any skills you
-      might want along the way. Save at the end.
+      might want along the way. Save creates a new goal.
     </p>
   } @else {
     <div class="map-head">
       <div>
-        <h1>The map to follow</h1>
-        <p>Learn these in order. A parent comes before the skill that needs it.</p>
+        <h1>Your goals</h1>
+        <p>Each goal starts from the stack you entered, then follows one line to the skills you want.</p>
       </div>
       <app-button variant="primary" (click)="startNewGoal()">Add new goal</app-button>
     </div>
-    @if (goalTitles().length > 0) {
-      <p class="titles">{{ goalTitles().join(' · ') }}</p>
-    }
   }
 </header>
 
@@ -37,49 +34,34 @@
   <app-card>
     <h2>The stack you use now</h2>
     <p class="hint">
-      Add the skills you would use on a project this month. A parent name means the catalog nests
-      that skill under another one.
+      Search for a skill. If the catalog has it, add that one. If it does not, create it from the
+      same list.
     </p>
     <app-field
-      label="Search the catalog"
+      label="Search skills"
       placeholder="React.js, Django, Docker…"
+      [maxlength]="200"
       [value]="heldQuery()"
       (changed)="heldQuery.set($event)"
     />
     <ul class="results">
-      @for (skill of heldResults(); track skill.id) {
+      @for (choice of heldChoices(); track choice.create + ':' + (choice.skillId ?? choice.name)) {
         <li class="result">
-          <span>
-            {{ skill.name }}
-            @if (parentName(skill.id); as parent) {
-              <span class="parent">under {{ parent }}</span>
-            }
-          </span>
-          <app-button variant="text" [disabled]="heldAlready(skill.id)" (click)="addHeld(skill)">
-            {{ heldAlready(skill.id) ? 'Added' : 'Add' }}
+          <span>{{ choice.create ? 'Create “' + choice.name + '”' : choice.name }}</span>
+          <app-button
+            variant="text"
+            [disabled]="choice.skillId !== null && heldAlready(choice.skillId)"
+            (click)="pickHeld(choice)"
+          >
+            {{ choice.skillId !== null && heldAlready(choice.skillId) ? 'Added' : 'Add' }}
           </app-button>
         </li>
       }
     </ul>
-    <div class="custom">
-      <app-field
-        label="A skill the catalog does not list"
-        [grow]="true"
-        [maxlength]="200"
-        [value]="customHeld()"
-        (changed)="customHeld.set($event)"
-      />
-      <app-button class="self-end" variant="ink" (click)="addCustomHeld()">Add</app-button>
-    </div>
     <ul class="targets">
       @for (draft of held(); track $index) {
         <li>
-          <div>
-            <p class="name">{{ draft.label }}</p>
-            @if (parentName(draft.skillId); as parent) {
-              <p class="parent">{{ parent }}</p>
-            }
-          </div>
+          <p class="name">{{ draft.label }}</p>
           <label>
             Level
             <select [value]="draft.proficiency" (change)="setHeldLevel($index, $any($event.target).value)">
@@ -107,32 +89,45 @@
   } @else {
   <app-card>
     <h2>The stack you want to learn</h2>
-    <p class="hint">Search the catalog and add the skills that stack should include.</p>
+    <p class="hint">
+      Search once. A catalog skill can join the stack, or sit with the skills you might want. A
+      name the catalog does not have is created from that same list.
+    </p>
     <app-field
-      label="Search the catalog"
+      label="Search skills"
       placeholder="Vue.js, Golang, Kubernetes…"
+      [maxlength]="200"
       [value]="goalQuery()"
       (changed)="goalQuery.set($event)"
     />
     <ul class="results">
-      @for (skill of goalResults(); track skill.id) {
+      @for (choice of goalChoices(); track choice.create + ':' + (choice.skillId ?? choice.name)) {
         <li class="result">
-          <span>
-            {{ skill.name }}
-            @if (parentName(skill.id); as parent) {
-              <span class="parent">under {{ parent }}</span>
-            }
-          </span>
+          <span>{{ choice.create ? 'Create “' + choice.name + '”' : choice.name }}</span>
           <span class="result-actions">
-            <app-button variant="text" [disabled]="inStack(skill.id)" (click)="addToStack(skill)">
-              {{ inStack(skill.id) ? 'In the stack' : 'Add to the stack' }}
+            <app-button
+              variant="text"
+              [disabled]="
+                choice.skillId !== null ? inStack(choice.skillId) : namedTaken(choice.name)
+              "
+              (click)="pickGoal(choice, 'stack')"
+            >
+              {{
+                choice.skillId !== null && inStack(choice.skillId) ? 'In the stack' : 'Add to the stack'
+              }}
             </app-button>
             <app-button
               variant="text"
-              [disabled]="inExtra(skill.id) || inStack(skill.id)"
-              (click)="addExtra(skill)"
+              [disabled]="
+                choice.skillId !== null
+                  ? inExtra(choice.skillId) || inStack(choice.skillId)
+                  : namedTaken(choice.name)
+              "
+              (click)="pickGoal(choice, 'extra')"
             >
-              {{ inExtra(skill.id) ? 'Added' : 'Might want' }}
+              {{
+                choice.skillId !== null && inExtra(choice.skillId) ? 'Added' : 'Might want'
+              }}
             </app-button>
           </span>
         </li>
@@ -141,12 +136,7 @@
     <ul class="targets">
       @for (target of stackTargets(); track $index) {
         <li>
-          <div>
-            <p class="name">{{ target.name }}</p>
-            @if (parentName(target.skillId); as parent) {
-              <p class="parent">{{ parent }}</p>
-            }
-          </div>
+          <p class="name">{{ target.name }}</p>
           <label>
             Level you want
             <select
@@ -167,25 +157,10 @@
 
     <h2>Skills you might want</h2>
     <p class="hint">Optional. These are not the stack itself. They are skills you might want to learn with it.</p>
-    <div class="custom">
-      <app-field
-        label="A skill the catalog does not list"
-        [grow]="true"
-        [maxlength]="200"
-        [value]="customExtra()"
-        (changed)="customExtra.set($event)"
-      />
-      <app-button class="self-end" variant="ink" (click)="addCustomExtra()">Add</app-button>
-    </div>
     <ul class="targets">
       @for (target of extraTargets(); track $index) {
         <li>
-          <div>
-            <p class="name">{{ target.name }}</p>
-            @if (parentName(target.skillId); as parent) {
-              <p class="parent">{{ parent }}</p>
-            }
-          </div>
+          <p class="name">{{ target.name }}</p>
           <label>
             Level you want
             <select
@@ -228,8 +203,13 @@
 }
 
 @if (!drafting()) {
-  <div id="map">
-    <app-skill-map [here]="hereNames()" [stops]="mapStops()" (remove)="removeStop($event)" />
+  <div id="map" class="entries">
+    @for (path of paths(); track path.analysis.goal_id) {
+      <section class="entry">
+        <h2>{{ path.title }}</h2>
+        <app-skill-map [here]="path.starts" [stops]="stopsFor(path)" (remove)="removeStop($event)" />
+      </section>
+    }
   </div>
 }
 }

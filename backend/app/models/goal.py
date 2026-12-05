@@ -37,7 +37,9 @@ class GoalSkill(Base):
     """A skill the goal asks for.
 
     Either ``skill_id`` points at the catalog, or ``custom_name`` is a name
-    the catalog does not list. A custom name has no parent in the graph.
+    the catalog does not list. ``role`` is ``target`` for a skill the goal asks
+    for, or ``start`` for a skill the person already had when they saved it.
+    On a start row, ``required_proficiency`` stores the level they had.
     """
 
     __tablename__ = "goal_skills"
@@ -50,6 +52,7 @@ class GoalSkill(Base):
         Index(
             "uq_goal_skill_catalog",
             "goal_id",
+            "role",
             "skill_id",
             unique=True,
             sqlite_where=text("skill_id IS NOT NULL"),
@@ -57,6 +60,7 @@ class GoalSkill(Base):
         Index(
             "uq_goal_skill_custom",
             "goal_id",
+            "role",
             "custom_name",
             unique=True,
             sqlite_where=text("custom_name IS NOT NULL"),
@@ -68,6 +72,7 @@ class GoalSkill(Base):
     skill_id: Mapped[int | None] = mapped_column(ForeignKey("skills.id"), nullable=True)
     custom_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     required_proficiency: Mapped[str] = mapped_column(String(20))
+    role: Mapped[str] = mapped_column(String(20), default="target", server_default="target")
 
     goal: Mapped[Goal] = relationship(back_populates="skills")
 

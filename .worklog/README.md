@@ -202,6 +202,22 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user reported this. The agent fixed it.
 - **Commits:** b0753a9
 
+### D16. Each goal keeps the stack it started from
+
+- **When:** day 1, data
+- **Choice:** Save always creates a new goal. The current stack is stored on that goal, and the gap is classified against it. The page lists each goal with its own start and its own line. A later goal does not change an earlier one. A goal with no starting stack still uses the profile.
+- **Why:** The user asked for a new entry per goal, with the starting stack and the path, instead of adding onto the current map.
+- **Agent's role:** The user asked for this. The agent stored the start on the goal and split the map.
+- **Commits:** d6a4e4d
+
+### D17. One search, and parents only on the saved goal
+
+- **When:** day 1, interface
+- **Choice:** One search list. A catalog name is that skill. Any other name is created from the same list. The list does not say which skill sits under which. That parent shows on the saved goal. Clickable links underline on hover.
+- **Why:** The user asked for one dropdown, for "Django under Python" only after the goal exists, and for links to underline.
+- **Agent's role:** The user asked for this. The agent made it.
+- **Commits:** d6a4e4d
+
 ## Anything else
 
-An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page. After save, the map is the order to learn. A later slice still adds the schedule and progress.
+An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. A later slice still adds the schedule and progress.

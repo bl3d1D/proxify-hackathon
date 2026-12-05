@@ -5,8 +5,13 @@
       <p class="empty">No skills on the current stack yet.</p>
     } @else {
       <ul class="chips">
-        @for (name of here(); track name) {
-          <li>{{ name }}</li>
+        @for (skill of here(); track $index) {
+          <li>
+            {{ skill.name }}
+            @if (skill.parent) {
+              <span class="parent">under {{ skill.parent }}</span>
+            }
+          </li>
         }
       </ul>
     }
@@ -22,7 +27,12 @@
           <span class="index">{{ $index + 1 }}</span>
           <div class="stop">
             <div>
-              <p class="name">{{ stop.name }}</p>
+              <p class="name">
+                {{ stop.name }}
+                @if (stop.parent) {
+                  <span class="parent">under {{ stop.parent }}</span>
+                }
+              </p>
               <p class="kind">{{ stop.kind }}</p>
               <p class="reason">{{ stop.reason }}</p>
             </div>

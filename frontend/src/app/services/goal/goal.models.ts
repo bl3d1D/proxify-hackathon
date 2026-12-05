@@ -16,6 +16,7 @@ export interface Goal {
   kind: GoalKind;
   description: string;
   skills: GoalSkill[];
+  starting_skills: StartingSkill[];
 }
 
 export interface GoalSkillWrite {
@@ -24,11 +25,25 @@ export interface GoalSkillWrite {
   required_proficiency: Proficiency;
 }
 
+export interface StartingSkill {
+  skill_id: number | null;
+  name: string;
+  custom_name: string | null;
+  proficiency: Proficiency;
+}
+
+export interface StartingSkillWrite {
+  skill_id: number | null;
+  custom_name: string | null;
+  proficiency: Proficiency;
+}
+
 export interface GoalWrite {
   title: string;
   kind: GoalKind;
   description: string;
   skills: GoalSkillWrite[];
+  starting_skills: StartingSkillWrite[];
 }
 
 export interface GapItem {
