@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { AuthResponse, AuthUser } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
-import { CatalogSkill, Profile, SkillPreset } from '../profile/profile.models';
+import { CatalogSkill, Profile } from '../profile/profile.models';
 import { ProfileService } from '../profile/profile.service';
 
 @Injectable({ providedIn: 'root' })
@@ -17,7 +17,6 @@ export class SessionService {
   readonly user = signal<AuthUser | null>(null);
   readonly profile = signal<Profile | null>(null);
   readonly catalog = signal<CatalogSkill[]>([]);
-  readonly presets = signal<SkillPreset[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
@@ -77,12 +76,7 @@ export class SessionService {
   }
 
   private async loadCatalog(): Promise<void> {
-    const [skills, presets] = await Promise.all([
-      firstValueFrom(this.profiles.skills()),
-      firstValueFrom(this.profiles.presets()),
-    ]);
-    this.catalog.set(skills);
-    this.presets.set(presets);
+    this.catalog.set(await firstValueFrom(this.profiles.skills()));
   }
 
   private async loadAccount(): Promise<void> {

@@ -4,15 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
-import { Profile } from '../profile/profile.models';
 import { SessionService } from './session.service';
-
-const profile: Profile = {
-  id: 4,
-  display_name: 'Ada',
-  weekly_minutes: 300,
-  skills: [],
-};
 
 describe('SessionService', () => {
   let session: SessionService;
@@ -37,36 +29,23 @@ describe('SessionService', () => {
   it('opens the catalog and the saved account', async () => {
     auth.remember('signed-jwt');
     const pending = session.open();
-
     http.expectOne('/api/skills').flush([{ id: 75, name: 'Python', parent_id: null }]);
-    http.expectOne('/api/skill-presets').flush([]);
     http.expectOne('/api/auth/me').flush({
       user: { id: 1, email: 'ada@example.com' },
-      profile,
+      profile: { id: 4, display_name: 'Ada', weekly_minutes: 300, skills: [] },
     });
     await pending;
-
-    expect(session.user()?.email).toBe('ada@example.com');
-    expect(session.profile()?.display_name).toBe('Ada');
     expect(session.catalog()).toHaveLength(1);
+    expect(session.profile()?.display_name).toBe('Ada');
   });
 
-  it('clears the account on logout', () => {
-    auth.remember('signed-jwt');
-    session.adopt(
-      {
-        access_token: 'signed-jwt',
-        token_type: 'bearer',
-        user: { id: 1, email: 'ada@example.com' },
-        profile,
-      },
-      'Signed in.',
-    );
-
-    session.logout();
-
+  it('signs out when the saved token is rejected', async () => {
+    auth.remember('expired-jwt');
+    const pending = session.open();
+    http.expectOne('/api/skills').flush([]);
+    http.expectOne('/api/auth/me').flush('Invalid token', { status: 401, statusText: 'Unauthorized' });
+    await pending;
     expect(session.profile()).toBeNull();
     expect(auth.token()).toBeNull();
-    expect(session.accountMode()).toBe('login');
   });
 });

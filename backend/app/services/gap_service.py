@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
     GapAnalysisNotFound,
-    GapEditNotAllowed,
     GapSkillNotListed,
     GoalNotFound,
     GoalSkillInvalid,
@@ -20,7 +19,6 @@ from app.core.exceptions import (
     UnknownCatalogSkill,
 )
 from app.domain.gap import (
-    ADDED,
     BUCKET_MISSING,
     BUCKET_REFRESH,
     BUCKET_SKIP,
@@ -41,14 +39,11 @@ from app.repositories.profile_repository import ProfileRepository
 from app.schemas.goal import (
     GapAnalysisRead,
     GapItemRead,
-    GapSkillAdd,
     GoalCreate,
     GoalKind,
     GoalRead,
     GoalSkillRead,
-    GoalSkillReplace,
     GoalSkillWrite,
-    GoalUpdate,
     StartingSkillRead,
     StartingSkillWrite,
     StoredGap,
@@ -88,33 +83,6 @@ class GapService:
         self._replace_role(goal, _from_start(data.starting_skills), "start")
         return self._goal_read(goal)
 
-    def get_goal(self, goal_id: int, user_id: int) -> GoalRead:
-        goal, _profile = self._owned_goal(goal_id, user_id)
-        return self._goal_read(goal)
-
-    def update_goal(self, goal_id: int, user_id: int, data: GoalUpdate) -> GoalRead:
-        goal, _profile = self._owned_goal(goal_id, user_id)
-        if data.title is not None:
-            if not data.title:
-                raise GoalSkillInvalid("Title is required.")
-            goal.title = data.title
-        if data.description is not None:
-            goal.description = data.description
-        if data.kind is not None:
-            goal.kind = data.kind.value
-        self._validate_targets(goal.kind, _writes(goal))
-        goal.updated_at = datetime.now(UTC)
-        self._session.flush()
-        return self._goal_read(goal)
-
-    def replace_skills(self, goal_id: int, user_id: int, data: GoalSkillReplace) -> GoalRead:
-        goal, _profile = self._owned_goal(goal_id, user_id)
-        self._validate_targets(goal.kind, data.skills)
-        self._replace_role(goal, data.skills, "target")
-        goal.updated_at = datetime.now(UTC)
-        self._session.flush()
-        return self._goal_read(goal)
-
     def analyze(self, goal_id: int, user_id: int) -> GapAnalysisRead:
         goal, profile = self._owned_goal(goal_id, user_id)
         targets = tuple(
@@ -146,36 +114,6 @@ class GapService:
         analysis = self._goals.latest_analysis(goal.id)
         if analysis is None:
             raise GapAnalysisNotFound()
-        return self._present(analysis, goal, profile)
-
-    def add_gap_skill(self, analysis_id: int, user_id: int, data: GapSkillAdd) -> GapAnalysisRead:
-        analysis, goal, profile = self._owned_analysis(analysis_id, user_id)
-        if data.skill_id not in self._catalog.by_id:
-            raise UnknownCatalogSkill(data.skill_id)
-        stored = _load(analysis.document)
-        for item in stored.items:
-            if item.skill_id != data.skill_id:
-                continue
-            if item.included:
-                raise GapEditNotAllowed("That skill is already in this gap.")
-            item.included = True
-            analysis.document = stored.model_dump_json()
-            self._session.flush()
-            return self._present(analysis, goal, profile)
-        name = self._catalog.require(data.skill_id).name
-        stored.items.append(
-            StoredGapItem(
-                skill_id=data.skill_id,
-                name=name,
-                transfer=ADDED,
-                bucket=BUCKET_MISSING,
-                reason=f"You added {name} to this path.",
-                origin="added",
-                included=True,
-            )
-        )
-        analysis.document = stored.model_dump_json()
-        self._session.flush()
         return self._present(analysis, goal, profile)
 
     def remove_gap_skill(self, analysis_id: int, user_id: int, skill_id: int) -> GapAnalysisRead:

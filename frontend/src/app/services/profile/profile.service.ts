@@ -3,14 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import {
-  CatalogSkill,
-  Profile,
-  ProfileSkill,
-  SkillLevelWrite,
-  SkillPreset,
-  SkillWrite,
-} from './profile.models';
+import { CatalogSkill, Profile } from './profile.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
@@ -21,35 +14,11 @@ export class ProfileService {
     return this.http.get<CatalogSkill[]>('/api/skills');
   }
 
-  presets(): Observable<SkillPreset[]> {
-    return this.http.get<SkillPreset[]>('/api/skill-presets');
-  }
-
-  getProfile(id: number): Observable<Profile> {
-    return this.http.get<Profile>(`/api/profiles/${id}`, this.options());
-  }
-
   updateProfile(
     id: number,
     body: { display_name: string; weekly_minutes: number },
   ): Observable<Profile> {
     return this.http.patch<Profile>(`/api/profiles/${id}`, body, this.options());
-  }
-
-  addSkill(profileId: number, body: SkillWrite): Observable<ProfileSkill> {
-    return this.http.post<ProfileSkill>(`/api/profiles/${profileId}/skills`, body, this.options());
-  }
-
-  updateSkill(profileId: number, rowId: number, body: SkillLevelWrite): Observable<ProfileSkill> {
-    return this.http.patch<ProfileSkill>(
-      `/api/profiles/${profileId}/skills/${rowId}`,
-      body,
-      this.options(),
-    );
-  }
-
-  deleteSkill(profileId: number, rowId: number): Observable<void> {
-    return this.http.delete<void>(`/api/profiles/${profileId}/skills/${rowId}`, this.options());
   }
 
   private options(): { headers?: { Authorization: string } } {

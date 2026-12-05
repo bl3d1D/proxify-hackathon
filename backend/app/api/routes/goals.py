@@ -8,14 +8,7 @@ from app.api.routes.auth import get_current_user
 from app.core.database import get_session
 from app.domain.skill_graph import SkillCatalog
 from app.models.user import User
-from app.schemas.goal import (
-    GapAnalysisRead,
-    GapSkillAdd,
-    GoalCreate,
-    GoalRead,
-    GoalSkillReplace,
-    GoalUpdate,
-)
+from app.schemas.goal import GapAnalysisRead, GoalCreate, GoalRead
 from app.services.gap_service import GapService
 
 router = APIRouter(prefix="/api", tags=["goals"])
@@ -47,31 +40,6 @@ def create_goal(
     return service.create_goal(profile_id, user.id, body)
 
 
-@router.get("/goals/{goal_id}", response_model=GoalRead)
-def get_goal(goal_id: int, service: ServiceDep, user: UserDep) -> GoalRead:
-    return service.get_goal(goal_id, user.id)
-
-
-@router.patch("/goals/{goal_id}", response_model=GoalRead)
-def update_goal(
-    goal_id: int,
-    body: GoalUpdate,
-    service: ServiceDep,
-    user: UserDep,
-) -> GoalRead:
-    return service.update_goal(goal_id, user.id, body)
-
-
-@router.put("/goals/{goal_id}/skills", response_model=GoalRead)
-def replace_goal_skills(
-    goal_id: int,
-    body: GoalSkillReplace,
-    service: ServiceDep,
-    user: UserDep,
-) -> GoalRead:
-    return service.replace_skills(goal_id, user.id, body)
-
-
 @router.post("/goals/{goal_id}/gap-analysis", response_model=GapAnalysisRead, status_code=201)
 def create_gap_analysis(goal_id: int, service: ServiceDep, user: UserDep) -> GapAnalysisRead:
     return service.analyze(goal_id, user.id)
@@ -80,20 +48,6 @@ def create_gap_analysis(goal_id: int, service: ServiceDep, user: UserDep) -> Gap
 @router.get("/goals/{goal_id}/gap-analysis", response_model=GapAnalysisRead)
 def latest_gap_analysis(goal_id: int, service: ServiceDep, user: UserDep) -> GapAnalysisRead:
     return service.latest(goal_id, user.id)
-
-
-@router.post(
-    "/gap-analyses/{analysis_id}/skills",
-    response_model=GapAnalysisRead,
-    status_code=201,
-)
-def add_gap_skill(
-    analysis_id: int,
-    body: GapSkillAdd,
-    service: ServiceDep,
-    user: UserDep,
-) -> GapAnalysisRead:
-    return service.add_gap_skill(analysis_id, user.id, body)
 
 
 @router.delete("/gap-analyses/{analysis_id}/skills/{skill_id}", response_model=GapAnalysisRead)

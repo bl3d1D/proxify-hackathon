@@ -50,11 +50,6 @@ def test_skill_list_preserves_parent_links(client: TestClient) -> None:
     assert skills[181]["parent_id"] == 26
     assert skills[1319]["parent_id"] is None
 
-    presets = client.get("/api/skill-presets")
-    assert presets.status_code == 200
-    python_api = next(preset for preset in presets.json() if preset["id"] == "python-api")
-    assert python_api["skill_ids"] == [75, 430, 377, 92]
-
 
 def test_create_get_and_update_profile(client: TestClient) -> None:
     created = _create(client, "  Ada Lovelace  ")

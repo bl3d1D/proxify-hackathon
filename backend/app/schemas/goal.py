@@ -62,23 +62,6 @@ class GoalCreate(BaseModel):
         return self
 
 
-class GoalUpdate(BaseModel):
-    title: str | None = Field(default=None, max_length=120)
-    kind: GoalKind | None = None
-    description: str | None = Field(default=None, max_length=500)
-
-    @field_validator("title", "description")
-    @classmethod
-    def strip_text(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return value.strip()
-
-
-class GoalSkillReplace(BaseModel):
-    skills: list[GoalSkillWrite] = Field(min_length=1)
-
-
 class GoalSkillRead(BaseModel):
     skill_id: int | None
     name: str
@@ -143,7 +126,3 @@ class StoredGapItem(BaseModel):
 
 class StoredGap(BaseModel):
     items: list[StoredGapItem]
-
-
-class GapSkillAdd(BaseModel):
-    skill_id: int

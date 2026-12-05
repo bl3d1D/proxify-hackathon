@@ -234,6 +234,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked for this. The agent changed the styles.
 - **Commits:** b87a1d4, 850c137, dd4e3ed
 
+### D20. Drop APIs the goal screen does not call
+
+- **When:** day 1, API
+- **Choice:** Remove goal edit, goal skill replace, gap skill add, and skill presets from the HTTP API. The Angular client only creates goals, runs the gap, lists goals, and removes a stop. Settings still patches the profile. Profile skill routes stay for tests and for goals saved without a starting stack.
+- **Why:** The review found dead routes and client methods after each goal started carrying its own stack.
+- **Agent's role:** The user asked to remove unused APIs and frontend calls.
+- **Commits:** pending
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. A later slice still adds the schedule and progress.

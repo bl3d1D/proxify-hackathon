@@ -66,7 +66,6 @@ export class GoalPage {
   protected readonly furthest = signal(0);
   protected readonly heldQuery = signal('');
   protected readonly goalQuery = signal('');
-  protected readonly stackPresetId = signal<string | null>(null);
   protected readonly stackTargets = signal<TargetDraft[]>([]);
   protected readonly extraTargets = signal<TargetDraft[]>([]);
   protected readonly edited = signal(false);
@@ -99,7 +98,6 @@ export class GoalPage {
     this.step.set(0);
     this.furthest.set(0);
     this.held.set([]);
-    this.stackPresetId.set(null);
     this.stackTargets.set([]);
     this.extraTargets.set([]);
     this.heldQuery.set('');
@@ -115,7 +113,6 @@ export class GoalPage {
     this.held.set([]);
     this.stackTargets.set([]);
     this.extraTargets.set([]);
-    this.stackPresetId.set(null);
     this.heldQuery.set('');
     this.goalQuery.set('');
     this.step.set(0);
@@ -238,10 +235,6 @@ export class GoalPage {
     }
     this.extraTargets.update((targets) => targets.filter((target) => target.skillId !== skill.id));
     this.stackTargets.update((targets) => [...targets, this.toTarget(skill)]);
-    const preset = this.session.presets().find((item) => item.id === this.stackPresetId());
-    if (!preset || !preset.skill_ids.includes(skill.id)) {
-      this.stackPresetId.set(null);
-    }
     this.markEdited();
   }
 
@@ -302,7 +295,6 @@ export class GoalPage {
 
   protected removeStack(index: number): void {
     this.stackTargets.update((targets) => targets.filter((_, targetIndex) => targetIndex !== index));
-    this.stackPresetId.set(null);
     this.markEdited();
   }
 
@@ -439,25 +431,11 @@ export class GoalPage {
   }
 
   private goalTitle(): string {
-    const presetId = this.stackPresetId();
-    const preset = this.session.presets().find((item) => item.id === presetId);
-    if (preset) {
-      return `Learn ${preset.name}`.slice(0, 120);
-    }
     const names = this.stackTargets().map((target) => target.name);
     if (names.length <= 1) {
       return `Learn ${names[0] ?? 'a new stack'}`.slice(0, 120);
     }
     return `Learn ${names[0]} and ${names.length - 1} more`.slice(0, 120);
-  }
-
-  private goalDescription(): string {
-    const presetId = this.stackPresetId();
-    if (presetId) {
-      return `stack:preset:${presetId}`;
-    }
-    const ids = this.stackTargets().flatMap((target) => (target.skillId === null ? [] : [target.skillId]));
-    return `stack:ids:${ids.join(',')}`;
   }
 
   private async saveGoal(profileId: number): Promise<SavedPath> {
@@ -467,7 +445,7 @@ export class GoalPage {
       this.goals.create(profileId, {
         title: this.goalTitle(),
         kind,
-        description: this.goalDescription(),
+        description: '',
         skills,
         starting_skills: this.startingWrites(),
       }),

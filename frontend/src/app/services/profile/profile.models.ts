@@ -8,13 +8,6 @@ export interface CatalogSkill {
   parent_id: number | null;
 }
 
-export interface SkillPreset {
-  id: string;
-  name: string;
-  description: string;
-  skill_ids: number[];
-}
-
 export interface ProfileSkill {
   id: number;
   skill_id: number | null;
@@ -31,14 +24,3 @@ export interface Profile {
   skills: ProfileSkill[];
 }
 
-export interface SkillWrite {
-  skill_id: number | null;
-  custom_name: string | null;
-  proficiency: Proficiency;
-  years_experience: number;
-}
-
-export interface SkillLevelWrite {
-  proficiency: Proficiency;
-  years_experience: number;
-}

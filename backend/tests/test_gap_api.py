@@ -38,7 +38,7 @@ def _goal(client: TestClient, profile: dict[str, object], skill_id: int = 181) -
     return response.json()
 
 
-def test_react_gap_can_add_and_remove_a_skill(client: TestClient) -> None:
+def test_react_gap_can_remove_a_skill(client: TestClient) -> None:
     profile = _create(client, "Ada Gap")
     headers = _headers(str(profile["access_token"]))
     added = client.post(
@@ -78,17 +78,6 @@ def test_react_gap_can_add_and_remove_a_skill(client: TestClient) -> None:
     assert removed.status_code == 200
     assert [item["name"] for item in removed.json()["missing"]] == ["TypeScript", "Angular"]
 
-    extra = client.post(
-        f"/api/gap-analyses/{body['id']}/skills",
-        headers=headers,
-        json={"skill_id": 13},
-    )
-    assert extra.status_code == 201
-    names = [item["name"] for item in extra.json()["missing"]]
-    assert names[-1] == "Docker"
-    assert extra.json()["missing"][-1]["origin"] == "added"
-    assert extra.json()["missing"][-1]["transfer"] == "added"
-
 
 def test_python_is_unrelated_to_javascript(client: TestClient) -> None:
     profile = _create(client, "Grace Gap")
@@ -112,7 +101,7 @@ def test_another_account_cannot_read_the_goal(client: TestClient) -> None:
     goal = _goal(client, owner)
     other = _create(client, "Other Gap")
     response = client.get(
-        f"/api/goals/{goal['id']}",
+        f"/api/goals/{goal['id']}/gap-analysis",
         headers=_headers(str(other["access_token"])),
     )
     assert response.status_code == 404
