@@ -232,7 +232,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Buttons use a short padding so they sit close to their label. A step header is only its title. The active title is underlined. No number, box, or border.
 - **Why:** The user asked for tighter buttons and a simple stepper.
 - **Agent's role:** The user asked for this. The agent changed the styles.
-- **Commits:** b87a1d4, 850c137
+- **Commits:** b87a1d4, 850c137, dd4e3ed
 
 ## Anything else
 
