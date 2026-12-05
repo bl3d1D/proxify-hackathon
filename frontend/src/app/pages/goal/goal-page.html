@@ -1,3 +1,6 @@
+@if (!ready()) {
+  <p class="loading" role="status">Loading your goal…</p>
+} @else {
 <header class="intro">
   @if (drafting()) {
     <h1>Where you are going</h1>
@@ -19,6 +22,10 @@
   }
 </header>
 
+@if (notice(); as message) {
+  <app-notice tone="ok">{{ message }}</app-notice>
+}
+
 @if (drafting()) {
   <app-steps
     [labels]="stepLabels"
@@ -26,13 +33,7 @@
     [furthest]="reachable()"
     (chosen)="goTo($event)"
   />
-}
-
-@if (notice(); as message) {
-  <app-notice tone="ok">{{ message }}</app-notice>
-}
-
-@if (drafting() && step() === 0) {
+  @if (step() === 0) {
   <app-card>
     <h2>The stack you use now</h2>
     <p class="hint">
@@ -103,7 +104,7 @@
       <p class="hint">Add the stack you use now. Next stays off until that list has a skill.</p>
     }
   </app-card>
-} @else if (drafting()) {
+  } @else {
   <app-card>
     <h2>The stack you want to learn</h2>
     <p class="hint">Search the catalog and add the skills that stack should include.</p>
@@ -219,9 +220,10 @@
       <app-notice tone="danger">{{ message }}</app-notice>
     }
   </app-card>
+  }
 }
 
-@if (drafting() && step() === 0 && error(); as message) {
+@if (ready() && drafting() && step() === 0 && error(); as message) {
   <app-notice tone="danger">{{ message }}</app-notice>
 }
 
@@ -229,4 +231,5 @@
   <div id="map">
     <app-skill-map [here]="hereNames()" [stops]="mapStops()" (remove)="removeStop($event)" />
   </div>
+}
 }

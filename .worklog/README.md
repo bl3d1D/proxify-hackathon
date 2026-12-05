@@ -194,6 +194,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked for this. The agent added it.
 - **Commits:** 3e12bcd
 
+### D15. Load the map before the stepper; empty skills on a new goal
+
+- **When:** day 1, interface
+- **Choice:** The page waits for saved goals before it picks the map or the steps. Add new goal starts with an empty stack list, not the profile copy. The stepper and the step card render together.
+- **Why:** The user saw the stepper flash before the map, and pre-filled skills when adding another goal.
+- **Agent's role:** The user reported this. The agent fixed it.
+- **Commits:** filled in after this commit
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. The goal is the first page. After save, the map is the order to learn. A later slice still adds the schedule and progress.

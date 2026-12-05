@@ -53,7 +53,8 @@ export class GoalPage {
 
   protected readonly stepLabels = ['Current stack', 'What you want'];
   protected readonly proficiencies = PROFICIENCIES;
-  protected readonly drafting = signal(true);
+  protected readonly ready = signal(false);
+  protected readonly drafting = signal(false);
   protected readonly paths = signal<SavedPath[]>([]);
   protected readonly step = signal(0);
   protected readonly furthest = signal(0);
@@ -70,9 +71,7 @@ export class GoalPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = linkedSignal(() => this.session.notice());
-  protected readonly held = linkedSignal(() =>
-    (this.session.profile()?.skills ?? []).map((skill) => this.toHeld(skill)),
-  );
+  protected readonly held = signal<HeldDraft[]>([]);
 
   protected readonly heldResults = computed(() => this.matchCatalog(this.heldQuery()));
   protected readonly goalResults = computed(() => this.matchCatalog(this.goalQuery()));
@@ -124,7 +123,8 @@ export class GoalPage {
   protected startNewGoal(): void {
     this.drafting.set(true);
     this.step.set(0);
-    this.furthest.set(this.held().length > 0 ? 1 : 0);
+    this.furthest.set(0);
+    this.held.set([]);
     this.goalId.set(null);
     this.storedKind.set('project');
     this.stackPresetId.set(null);
@@ -499,6 +499,8 @@ export class GoalPage {
   private async load(): Promise<void> {
     const profileId = this.session.profile()?.id;
     if (profileId === undefined) {
+      this.ready.set(true);
+      this.drafting.set(true);
       return;
     }
     try {
@@ -516,15 +518,15 @@ export class GoalPage {
           }
         }
       }
-      if (this.edited()) {
-        return;
-      }
-      this.paths.set(saved);
-      if (saved.length > 0) {
-        this.drafting.set(false);
+      if (!this.edited()) {
+        this.paths.set(saved);
+        this.drafting.set(saved.length === 0);
       }
     } catch (error) {
       this.error.set(this.readError(error));
+      this.drafting.set(true);
+    } finally {
+      this.ready.set(true);
     }
   }
 
