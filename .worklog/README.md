@@ -229,7 +229,7 @@ The first command should list the commits for that decision. The second should s
 ### D19. Smaller buttons, plain step headers
 
 - **When:** day 1, interface
-- **Choice:** Buttons use a short padding so they sit close to their label. Step headers are plain text. The active step is underlined, with no rounded box.
+- **Choice:** Buttons use a short padding so they sit close to their label. A step header is only its title. The active title is underlined. No number, box, or border.
 - **Why:** The user asked for tighter buttons and a simple stepper.
 - **Agent's role:** The user asked for this. The agent changed the styles.
 - **Commits:** b87a1d4

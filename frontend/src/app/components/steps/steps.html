@@ -4,13 +4,11 @@
       <button
         type="button"
         [class.current]="current() === $index"
-        [class.done]="$index <= furthest() && current() !== $index"
         [disabled]="$index > furthest()"
         [attr.aria-current]="current() === $index ? 'step' : null"
         (click)="chosen.emit($index)"
       >
-        <span class="index">{{ $index + 1 }}</span>
-        <span class="label">{{ label }}</span>
+        {{ label }}
       </button>
     </li>
   }

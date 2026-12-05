@@ -12,38 +12,26 @@
 }
 
 button {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
+  all: unset;
+  cursor: pointer;
   border: 0;
   border-radius: 0;
-  background: transparent;
-  padding: 0.15rem 0;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  padding: 0;
   color: var(--color-muted);
   font: inherit;
-  text-align: left;
+  line-height: 1.4;
 }
 
-button.current,
-button.done {
+button.current {
   color: var(--color-ink);
-}
-
-button.current .label {
   text-decoration: underline;
-  text-underline-offset: 0.2rem;
-}
-
-button:not(:disabled):hover .label {
-  text-decoration: underline;
-  text-underline-offset: 0.2rem;
+  text-underline-offset: 0.28rem;
+  text-decoration-thickness: 1px;
 }
 
 button:disabled {
-  color: var(--color-muted);
-}
-
-.index {
-  font-size: 0.8rem;
-  font-weight: 600;
+  cursor: default;
 }
