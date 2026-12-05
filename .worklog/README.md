@@ -256,7 +256,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Start opens ten lessons for that skill, from the basics to a beginner level. Each lesson ends with two or three questions. Every answer has to be right before the lesson is saved. Progress shows the percentage of lessons learned toward that goal. The tenth lesson finishes the skill and opens the next one.
 - **Why:** The user asked for lessons, questions, and a percentage on the progress page.
 - **Agent's role:** The user asked for this. The agent built the lessons and the percentage.
-- **Commits:**
+- **Commits:** 4166999
 
 ## Anything else
 
