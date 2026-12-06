@@ -264,7 +264,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Below a laptop width the side column is narrower. On a phone it becomes a top bar. A menu button opens the links, and choosing one closes it.
 - **Why:** The user asked for a hamburger top bar on mobile and a smaller sidebar on smaller screens.
 - **Agent's role:** The user asked for this. The agent changed the shell.
-- **Commits:**
+- **Commits:** a2fb59c
 
 ## Anything else
 
