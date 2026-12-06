@@ -19,6 +19,7 @@ from app.core.migrate import upgrade_database
 from app.domain.presets import ensure_presets
 from app.domain.skill_graph import SkillCatalog
 from app.services.catalog_seed import seed_skills
+from app.services.lesson_seed import seed_lessons
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,13 @@ def create_app() -> FastAPI:
     upgrade_database(settings.database_url)
     with session_scope() as session:
         seed_skills(session, catalog)
-    logger.info("Loaded %s catalog skills from %s", len(catalog.skills), settings.skills_path.name)
+        lesson_skills = seed_lessons(session, catalog)
+    logger.info(
+        "Loaded %s catalog skills from %s and stored ten lessons for %s of them",
+        len(catalog.skills),
+        settings.skills_path.name,
+        lesson_skills,
+    )
 
     app = FastAPI(title="Metamorphosis AI", version="0.1.0")
     app.state.catalog = catalog

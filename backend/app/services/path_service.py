@@ -22,7 +22,7 @@ from app.core.exceptions import (
     StepClosed,
     StepNotFound,
 )
-from app.domain.lessons import LESSON_COUNT, build_lessons
+from app.domain.lessons import LESSON_COUNT, Lesson, build_lessons
 from app.domain.path import (
     PathOrderError,
     StepDraft,
@@ -37,6 +37,7 @@ from app.models.goal import Goal
 from app.models.path import LearningPath, LearningStep, LessonProgress, ProgressEvent
 from app.models.profile import Profile
 from app.repositories.goal_repository import GoalRepository
+from app.repositories.lesson_repository import LessonRepository
 from app.repositories.path_repository import PathRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.schemas.goal import StoredGap
@@ -65,6 +66,7 @@ class PathService:
         self._goals = GoalRepository(session)
         self._profiles = ProfileRepository(session)
         self._paths = PathRepository(session)
+        self._lessons = LessonRepository(session)
 
     def create(self, goal_id: int, user_id: int) -> PathRead:
         _goal, profile = self._owned_goal(goal_id, user_id)
@@ -289,8 +291,14 @@ class PathService:
             self._event(step, previous, IN_PROGRESS, f"Started {step.title}.")
         return step
 
-    def _built(self, step: LearningStep):
-        return build_lessons(step.title, self._foundation(step))
+    def _built(self, step: LearningStep) -> list[Lesson]:
+        custom_name = None if step.skill_id is not None else step.custom_name
+        stored = self._lessons.get(step.skill_id, custom_name)
+        if len(stored) == LESSON_COUNT:
+            return stored
+        built = build_lessons(step.title, self._foundation(step))
+        self._lessons.replace(step.skill_id, custom_name, built)
+        return built
 
     def _foundation(self, step: LearningStep) -> str | None:
         if step.skill_id is None:

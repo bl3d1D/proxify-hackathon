@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.goal import GapAnalysis, Goal, GoalSkill
+from app.models.lesson import SkillLesson, SkillLessonQuestion
 from app.models.path import (
     LearningPath,
     LearningStep,
@@ -23,6 +24,8 @@ __all__ = [
     "ProfileSkill",
     "ProgressEvent",
     "Skill",
+    "SkillLesson",
+    "SkillLessonQuestion",
     "StepPrerequisite",
     "User",
 ]
