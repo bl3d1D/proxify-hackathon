@@ -1,5 +1,5 @@
 @if (!ready()) {
-  <p class="loading" role="status">Loading your goals…</p>
+  <app-spinner label="Loading your goals" />
 } @else {
 <header class="intro">
   @if (drafting()) {
@@ -184,7 +184,11 @@
         <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
       }
       <app-button variant="primary" [disabled]="!canSave()" (click)="save()">
-        {{ busy() ? 'Saving…' : 'Save' }}
+        @if (busy()) {
+          <app-spinner label="Saving" [compact]="true" />
+        } @else {
+          Save
+        }
       </app-button>
     </div>
     @if (!canSave() && !busy()) {

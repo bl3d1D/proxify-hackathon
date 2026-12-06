@@ -7,6 +7,7 @@ import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
 import { MapSkill, MapStop, SkillMap } from '../../components/skill-map/skill-map';
+import { Spinner } from '../../components/spinner/spinner';
 import { Steps } from '../../components/steps/steps';
 import {
   GapAnalysis,
@@ -49,7 +50,7 @@ interface SavedPath {
 
 @Component({
   selector: 'app-goal-page',
-  imports: [Button, Card, Field, Notice, SkillMap, Steps],
+  imports: [Button, Card, Field, Notice, SkillMap, Spinner, Steps],
   templateUrl: './goal-page.html',
   styleUrl: './goal-page.css',
 })

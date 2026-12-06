@@ -1,0 +1,47 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.spin {
+  display: inline-flex;
+}
+
+.ring {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid color-mix(in srgb, var(--color-pine) 28%, white);
+  border-top-color: var(--color-pine);
+  border-radius: 999px;
+  animation: spin 0.7s linear infinite;
+}
+
+:host.compact .ring {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+}

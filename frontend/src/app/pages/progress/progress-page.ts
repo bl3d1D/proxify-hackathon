@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
+import { Spinner } from '../../components/spinner/spinner';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
@@ -29,7 +30,7 @@ interface ProgressCard {
 
 @Component({
   selector: 'app-progress-page',
-  imports: [Button, Card, Field, Notice, RouterLink],
+  imports: [Button, Card, Field, Notice, RouterLink, Spinner],
   templateUrl: './progress-page.html',
   styleUrl: './progress-page.css',
 })

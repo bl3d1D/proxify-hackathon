@@ -3,10 +3,10 @@
   height: 100%;
 }
 
-.opening {
-  margin: 0;
-  padding: 2rem 1.5rem;
-  color: var(--color-muted);
+.gate {
+  display: grid;
+  place-items: center;
+  height: 100%;
 }
 
 .split {

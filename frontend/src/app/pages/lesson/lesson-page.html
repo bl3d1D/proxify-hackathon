@@ -1,5 +1,5 @@
 @if (!ready()) {
-  <p class="loading" role="status">Opening the lessons…</p>
+  <app-spinner label="Opening the lessons" />
 } @else if (error(); as message) {
   <a class="back" routerLink="/path">Back to Path</a>
   <app-notice tone="danger">{{ message }}</app-notice>

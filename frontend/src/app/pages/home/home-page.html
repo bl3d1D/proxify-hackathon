@@ -1,5 +1,7 @@
 @if (!ready()) {
-  <p class="opening" role="status">Opening your goal…</p>
+  <div class="gate">
+    <app-spinner label="Opening your goal" />
+  </div>
 } @else {
   <div class="split">
     <section class="story">

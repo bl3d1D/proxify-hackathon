@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
+import { Spinner } from '../../components/spinner/spinner';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
@@ -12,7 +13,7 @@ import { SessionService } from '../../services/session/session.service';
 
 @Component({
   selector: 'app-account-page',
-  imports: [Button, Card, Field, Notice],
+  imports: [Button, Card, Field, Notice, Spinner],
   templateUrl: './account-page.html',
 })
 export class AccountPage {

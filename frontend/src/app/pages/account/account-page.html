@@ -33,7 +33,11 @@
       />
     }
     <app-button type="submit" variant="primary" [block]="true" [disabled]="!canSubmit()">
-      {{ busy() ? 'Please wait…' : mode() === 'register' ? 'Create account' : 'Sign in' }}
+      @if (busy()) {
+        <app-spinner label="Please wait" [compact]="true" />
+      } @else {
+        {{ mode() === 'register' ? 'Create account' : 'Sign in' }}
+      }
     </app-button>
   </form>
   <app-button class="mt-4" variant="text" (click)="toggleMode()">

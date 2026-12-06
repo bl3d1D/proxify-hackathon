@@ -9,7 +9,6 @@ app-notice,
   max-width: 44rem;
 }
 
-.loading,
 .empty,
 .hint,
 .meta,
@@ -18,7 +17,6 @@ app-notice,
   line-height: 1.5;
 }
 
-.loading,
 .empty,
 .hint,
 .meta,

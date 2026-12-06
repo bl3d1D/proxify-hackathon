@@ -2,11 +2,12 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 
 import { Sidebar, SidebarLink } from '../../components/sidebar/sidebar';
+import { Spinner } from '../../components/spinner/spinner';
 import { SessionService } from '../../services/session/session.service';
 
 @Component({
   selector: 'app-shell-page',
-  imports: [RouterOutlet, Sidebar],
+  imports: [RouterOutlet, Sidebar, Spinner],
   templateUrl: './shell-page.html',
   styleUrl: './shell-page.css',
 })

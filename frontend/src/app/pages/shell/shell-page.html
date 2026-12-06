@@ -1,5 +1,7 @@
 @if (session.loading()) {
-  <p class="status" role="status">Loading your account…</p>
+  <div class="gate">
+    <app-spinner label="Loading your account" />
+  </div>
 } @else if (session.loadError(); as message) {
   <p class="status danger" role="alert">{{ message }}</p>
 } @else {
