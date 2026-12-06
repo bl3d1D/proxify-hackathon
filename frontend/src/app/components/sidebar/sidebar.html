@@ -1,18 +1,32 @@
-<aside class="sidebar">
-  <a class="brand" routerLink="/goal">
-    <app-logo [size]="32" />
-    <span class="product">Metamorphosis AI</span>
-  </a>
-  <div class="who">
-    <p class="name">{{ name() }}</p>
-    <p class="email">{{ email() }}</p>
+<aside class="sidebar" [class.open]="open()">
+  <div class="bar">
+    <a class="brand" routerLink="/goal" (click)="close()">
+      <app-logo [size]="32" />
+      <span class="product">Metamorphosis AI</span>
+    </a>
+    <button
+      type="button"
+      class="menu"
+      [attr.aria-expanded]="open()"
+      aria-controls="account-menu"
+      (click)="toggle()"
+    >
+      <span class="glyph" [class.open]="open()" aria-hidden="true"></span>
+      <span class="sr">{{ open() ? 'Close menu' : 'Open menu' }}</span>
+    </button>
   </div>
-  <nav class="nav" aria-label="Account">
-    @for (link of links(); track link.path) {
-      <a class="link" [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
-    }
-  </nav>
-  <div class="logout">
-    <app-button variant="ghost" [block]="true" (click)="loggedOut.emit()">Log out</app-button>
+  <div class="panel" id="account-menu">
+    <div class="who">
+      <p class="name">{{ name() }}</p>
+      <p class="email">{{ email() }}</p>
+    </div>
+    <nav class="nav" aria-label="Account" (click)="close()">
+      @for (link of links(); track link.path) {
+        <a class="link" [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+      }
+    </nav>
+    <div class="logout">
+      <app-button variant="ghost" [block]="true" (click)="logout()">Log out</app-button>
+    </div>
   </div>
 </aside>

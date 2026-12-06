@@ -258,6 +258,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked for this. The agent built the lessons and the percentage.
 - **Commits:** 4166999
 
+### D23. A top bar on a phone, a slimmer column below a laptop
+
+- **When:** day 2, interface
+- **Choice:** Below a laptop width the side column is narrower. On a phone it becomes a top bar. A menu button opens the links, and choosing one closes it.
+- **Why:** The user asked for a hamburger top bar on mobile and a smaller sidebar on smaller screens.
+- **Agent's role:** The user asked for this. The agent changed the shell.
+- **Commits:**
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. Path schedules it, and lessons count toward that goal. The agent is still later.
