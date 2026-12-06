@@ -37,7 +37,7 @@ npm install
 npm start
 ```
 
-Open `http://127.0.0.1:4217`. The dev server proxies `/api` to the Python process.
+Open `http://127.0.0.1:4217`. The dev server listens on every interface so a forwarded port can reach it, and it proxies `/api` to the Python process.
 
 ## Tests
 
