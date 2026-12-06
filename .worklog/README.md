@@ -272,7 +272,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The Python lesson builder still writes the ten lessons. Startup saves them for every catalog skill, with their questions. A path reads those rows. A custom name is saved the same way the first time a step needs it. Which lessons a person has passed stays a separate row on that person's step.
 - **Why:** The user asked for the lessons to be in the database so any path is ready before it is opened.
 - **Agent's role:** The user asked for this. The agent stored the lessons the builder already produced.
-- **Commits:**
+- **Commits:** 70b0a3d
 
 ## Anything else
 
