@@ -280,7 +280,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The screens use one sans typeface, a mint page, white cards, teal actions, and an orange label. Borders stay visible. Button text on teal is black, because white falls short of the contrast bar. The butterfly logo stays the brand mark.
 - **Why:** The user asked for a consistent, professional SaaS look.
 - **Agent's role:** The user asked for this. The agent applied it across the existing screens.
-- **Commits:**
+- **Commits:** 726a55f
 
 ## Anything else
 
