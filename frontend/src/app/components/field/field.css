@@ -21,12 +21,11 @@
   width: 100%;
   margin-top: 0.25rem;
   border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  background: var(--color-paper);
+  border-radius: 0.5rem;
+  background: var(--color-card);
   padding: 0.5rem 0.75rem;
   color: var(--color-ink);
   font: inherit;
-  outline: none;
 }
 
 .field input:focus {

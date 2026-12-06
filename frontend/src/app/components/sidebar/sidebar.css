@@ -237,7 +237,6 @@
     padding: 0.35rem 0.7rem 0.85rem;
     background: var(--color-card);
     border-bottom: 1px solid var(--color-line);
-    box-shadow: 0 12px 24px rgb(28 25 21 / 8%);
   }
 
   .sidebar.open .panel {

@@ -92,7 +92,7 @@
   margin-top: 0.85rem;
   border-radius: 999px;
   background: var(--color-pine);
-  color: #fff;
+  color: var(--color-on-pine);
   font-size: 0.75rem;
   font-weight: 600;
 }

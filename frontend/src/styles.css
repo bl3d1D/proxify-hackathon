@@ -1,16 +1,21 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
-  --color-paper: #f3efe4;
-  --color-ink: #1c1915;
-  --color-muted: #5e584e;
-  --color-line: #e0d8c8;
-  --color-card: #fffdf8;
-  --color-pine: #0f6e56;
-  --color-copper: #8a4b24;
-  --color-danger: #8d2f2f;
+  --font-serif: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --color-paper: #f0fdfa;
+  --color-ink: #134e4a;
+  --color-muted: #475569;
+  --color-line: #3d9b90;
+  --color-card: #ffffff;
+  --color-soft: #e8f1f4;
+  --color-pine: #0d9488;
+  --color-pine-press: #0f766e;
+  --color-on-pine: #000000;
+  --color-link: #0f766e;
+  --color-copper: #c2410c;
+  --color-accent: #ea580c;
+  --color-danger: #dc2626;
 }
 
 html,
@@ -45,4 +50,22 @@ button:disabled {
 
 a:hover {
   text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pine);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
