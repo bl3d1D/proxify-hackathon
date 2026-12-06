@@ -8,9 +8,9 @@
   <header class="intro">
     <h1>{{ course.skill }}</h1>
     <p>
-      Ten lessons, from the basics to a beginner level.
+      10 lessons, from the basics through a beginner level.
       {{ course.lessons_learned }} of {{ course.lessons_total }} learned.
-      {{ course.goal_percent }}% completed towards this goal.
+      {{ course.goal_percent }}% completed toward this goal.
     </p>
   </header>
 
@@ -42,9 +42,11 @@
       }
 
       @if (lesson.learned) {
-        <p class="learned">This lesson is learned.</p>
+        <p class="learned">You learned this lesson.</p>
       } @else {
-        <p class="hint">Answer every question. The lesson counts when every answer is right.</p>
+        <p class="hint">
+          Answer every question. This lesson counts toward the goal when every answer is right.
+        </p>
         @for (question of lesson.questions; track question.prompt; let qi = $index) {
           <fieldset [class.wrong]="wrong().includes(qi)">
             <legend>{{ question.prompt }}</legend>

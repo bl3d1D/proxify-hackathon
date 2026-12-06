@@ -63,12 +63,12 @@ export class SessionService {
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.logout();
-        this.banner.set('Sign in again to open your goal.');
+        this.banner.set('Sign in again to open your goals.');
         await this.router.navigateByUrl('/');
         return;
       }
       this.loadError.set(
-        'The API is not reachable. Start the Python server, then refresh this page.',
+        'We can’t reach the app right now. Check your connection, then refresh this page.',
       );
     } finally {
       this.loading.set(false);

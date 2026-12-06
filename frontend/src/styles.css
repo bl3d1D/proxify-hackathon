@@ -29,6 +29,8 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 app-root {
@@ -58,8 +60,20 @@ a:hover {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p,
+li,
+label,
+legend,
+td,
+th,
+button {
+  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {

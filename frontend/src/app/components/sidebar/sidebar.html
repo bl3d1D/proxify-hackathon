@@ -17,8 +17,8 @@
   </div>
   <div class="panel" id="account-menu">
     <div class="who">
-      <p class="name">{{ name() }}</p>
-      <p class="email">{{ email() }}</p>
+      <p class="name" [attr.title]="name()">{{ name() }}</p>
+      <p class="email" [attr.title]="email()">{{ email() }}</p>
     </div>
     <nav class="nav" aria-label="Account" (click)="close()">
       @for (link of links(); track link.path) {

@@ -3,7 +3,10 @@
 } @else {
   <header class="intro">
     <h1>Progress</h1>
-    <p>Lessons you answer correctly count toward the goal. The week can still move.</p>
+    <p>
+      Lessons you answer correctly count toward the goal. You can shift the remaining days if you
+      miss some.
+    </p>
   </header>
 
   @if (notice(); as message) {
@@ -21,7 +24,7 @@
         <app-card>
           <h2>{{ card.goal.title }}</h2>
           @if (card.progress; as progress) {
-            <p class="percent">{{ progress.percent }}% completed towards this goal</p>
+            <p class="percent">{{ progress.percent }}% completed toward this goal</p>
             <p class="meta">
               {{ progress.lessons_learned }} of {{ progress.lessons_total }} lessons learned.
             </p>
@@ -57,14 +60,15 @@
               />
             </div>
             <p class="hint">
-              This updates the hours in Settings. Other goals keep their dates until you move them.
+              This also updates the hours in Settings. Other goals keep their dates until you move
+              them.
             </p>
             <app-button
               variant="primary"
               [disabled]="!canMove(card)"
               (click)="move(card)"
             >
-              Move the rest
+              Shift schedule
             </app-button>
 
             @if (progress.events.length > 0) {
@@ -79,7 +83,7 @@
             }
           } @else {
             <p class="hint">This goal has no schedule yet.</p>
-            <a routerLink="/path">Open Path to schedule it.</a>
+            <a routerLink="/path">Schedule it on Path.</a>
           }
         </app-card>
       }

@@ -87,9 +87,9 @@ export interface RescheduleBody {
 
 export function dayLabel(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-GB', {
-    day: 'numeric',
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', {
     month: 'short',
+    day: 'numeric',
     timeZone: 'UTC',
   });
 }
@@ -97,7 +97,7 @@ export function dayLabel(iso: string): string {
 export function hoursLabel(minutes: number): string {
   const hours = minutes / 60;
   const text = Number.isInteger(hours) ? String(hours) : hours.toFixed(1);
-  return `${text} h`;
+  return hours === 1 ? '1 hour' : `${text} hours`;
 }
 
 export function statusLabel(status: string): string {
@@ -115,10 +115,10 @@ export function todayInTirane(): string {
 }
 
 export function whenLabel(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
-    day: 'numeric',
+  return new Date(iso).toLocaleString('en-US', {
     month: 'short',
-    hour: '2-digit',
+    day: 'numeric',
+    hour: 'numeric',
     minute: '2-digit',
     timeZone: 'Europe/Tirane',
   });

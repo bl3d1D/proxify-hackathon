@@ -4,8 +4,8 @@
   <header class="intro">
     <h1>Path</h1>
     <p>
-      Each goal gets a schedule from the hours in Settings. Start opens ten lessons, from the
-      basics to a beginner level. A skill that another skill needs comes first.
+      Each goal gets a weekly schedule from the hours in Settings. Start opens 10 lessons, from
+      the basics through a beginner level. A skill that another skill needs comes first.
     </p>
   </header>
 
@@ -14,7 +14,7 @@
   }
 
   @if (cards().length === 0) {
-    <p class="empty">Save a goal first. The path uses the line on that goal.</p>
+    <p class="empty">Save a goal first. Then you can schedule the skills on that goal.</p>
   } @else {
     <div class="entries">
       @for (card of cards(); track card.goal.id) {
@@ -45,9 +45,11 @@
               }
             </ol>
           } @else {
-            <p class="hint">Uses the line on this goal and the hours in Settings.</p>
+            <p class="hint">
+              This goal isn’t scheduled yet. Scheduling uses your weekly hours from Settings.
+            </p>
             <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
-              Schedule
+              Schedule goal
             </app-button>
           }
         </app-card>

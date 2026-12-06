@@ -1,16 +1,16 @@
 <header class="intro">
   <h1>Settings</h1>
   <p>
-    Change the name and the hours you can give each week, or the email and password that open
-    this account. The stack you use now stays on the goal.
+    Update your name, weekly hours, email, or password. Skills you already added stay on your
+    goals.
   </p>
 </header>
 
 <app-card>
   <form class="form" (submit)="$event.preventDefault(); save()">
-    <h2>Name and hours</h2>
+    <h2>Update name and hours</h2>
     <app-field
-      label="Name"
+      label="Full name"
       autocomplete="name"
       [maxlength]="120"
       [value]="displayName()"
@@ -26,7 +26,7 @@
       (changed)="onHours($event)"
     />
 
-    <h2>Sign-in</h2>
+    <h2>Update sign-in</h2>
     <app-field
       label="Email"
       type="email"
@@ -46,12 +46,16 @@
       label="New password"
       type="password"
       autocomplete="new-password"
-      placeholder="Leave blank to keep the current password"
+      placeholder="Leave blank to keep your password"
       [value]="newPassword()"
       (changed)="newPassword.set($event); error.set(null)"
     />
     <app-button type="submit" variant="primary" [disabled]="!canSave()">
-      {{ saving() ? 'Saving…' : 'Save settings' }}
+      @if (saving()) {
+        <app-spinner label="Saving settings" [compact]="true" />
+      } @else {
+        Save settings
+      }
     </app-button>
     @if (error(); as message) {
       <app-notice tone="danger">{{ message }}</app-notice>

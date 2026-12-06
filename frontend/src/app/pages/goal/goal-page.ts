@@ -59,7 +59,7 @@ export class GoalPage {
   private readonly goals = inject(GoalService);
   private readonly session = inject(SessionService);
 
-  protected readonly stepLabels = ['Current stack', 'What you want'];
+  protected readonly stepLabels = ['Skills you use', 'Skills to learn'];
   protected readonly proficiencies = PROFICIENCIES;
   protected readonly ready = signal(false);
   protected readonly drafting = signal(false);
@@ -205,7 +205,7 @@ export class GoalPage {
       return;
     }
     if (this.held().some((draft) => draft.customName?.toLowerCase() === label.toLowerCase())) {
-      this.error.set('That skill is already on your current stack.');
+      this.error.set('You already added that skill.');
       return;
     }
     this.held.update((drafts) => [
@@ -265,7 +265,7 @@ export class GoalPage {
       (target) => target.customName?.toLowerCase() === label.toLowerCase(),
     );
     if (taken) {
-      this.error.set('That skill is already on the list.');
+      this.error.set('That skill is already on this goal.');
       return;
     }
     const target: TargetDraft = {
@@ -325,7 +325,7 @@ export class GoalPage {
       this.paths.update((paths) => [...paths, saved]);
       this.drafting.set(false);
       this.edited.set(false);
-      this.notice.set('Saved. This goal starts from the stack you entered.');
+      this.notice.set('Goal saved. It starts from the skills you use now.');
       setTimeout(() => document.getElementById('map')?.scrollIntoView({ block: 'start' }));
     } catch (error) {
       this.error.set(this.readError(error));
@@ -443,7 +443,7 @@ export class GoalPage {
   private goalTitle(): string {
     const names = this.stackTargets().map((target) => target.name);
     if (names.length <= 1) {
-      return `Learn ${names[0] ?? 'a new stack'}`.slice(0, 120);
+      return `Learn ${names[0] ?? 'a new skill'}`.slice(0, 120);
     }
     return `Learn ${names[0]} and ${names.length - 1} more`.slice(0, 120);
   }
@@ -509,9 +509,9 @@ export class GoalPage {
         return detail;
       }
       if (error.status === 0) {
-        return 'The API is not reachable.';
+        return 'We can’t reach the app right now. Check your connection, then try again.';
       }
     }
-    return 'The goal could not be saved.';
+    return 'We couldn’t save this goal. Try again.';
   }
 }

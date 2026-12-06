@@ -42,6 +42,10 @@ app-notice {
   gap: 1rem;
 }
 
+.map-head app-button {
+  flex: none;
+}
+
 @media (max-width: 800px) {
   .map-head {
     flex-direction: column;

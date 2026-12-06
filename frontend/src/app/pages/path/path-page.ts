@@ -54,7 +54,7 @@ export class PathPage {
       await firstValueFrom(this.paths.create(goalId));
       await this.load();
     } catch (error) {
-      this.error.set(this.detail(error, 'The schedule could not be saved.'));
+      this.error.set(this.detail(error, 'We couldn’t save this schedule. Try again.'));
     } finally {
       this.busy.set(false);
     }
@@ -89,7 +89,7 @@ export class PathPage {
       this.cards.set(cards);
       this.ready.set(true);
     } catch (error) {
-      this.error.set(this.detail(error, 'The paths could not be loaded.'));
+      this.error.set(this.detail(error, 'We couldn’t load your paths. Refresh the page.'));
       this.ready.set(true);
     }
   }

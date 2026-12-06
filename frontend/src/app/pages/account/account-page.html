@@ -3,7 +3,7 @@
     {{ mode() === 'register' ? 'Create an account' : 'Sign in' }}
   </h2>
   <p class="mt-2 text-sm leading-relaxed text-muted">
-    Your goal stays with this account, so you can sign in and continue later.
+    This account keeps your skills and goals, so you can sign in and pick up where you left off.
   </p>
   <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); submit()">
     <app-field
@@ -24,9 +24,9 @@
     />
     @if (mode() === 'register') {
       <app-field
-        label="Name"
+        label="Full name"
         autocomplete="name"
-        placeholder="How should we address you?"
+        placeholder="Your name"
         [maxlength]="120"
         [value]="displayName()"
         (changed)="displayName.set($event); error.set(null)"
@@ -34,7 +34,10 @@
     }
     <app-button type="submit" variant="primary" [block]="true" [disabled]="!canSubmit()">
       @if (busy()) {
-        <app-spinner label="Please wait" [compact]="true" />
+        <app-spinner
+          [label]="mode() === 'register' ? 'Creating your account' : 'Signing in'"
+          [compact]="true"
+        />
       } @else {
         {{ mode() === 'register' ? 'Create account' : 'Sign in' }}
       }

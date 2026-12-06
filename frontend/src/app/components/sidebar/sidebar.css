@@ -130,16 +130,22 @@
 }
 
 .name {
+  display: -webkit-box;
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
   font-weight: 600;
 }
 
 .email {
   margin: 0.2rem 0 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
   color: var(--color-muted);
   font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav {

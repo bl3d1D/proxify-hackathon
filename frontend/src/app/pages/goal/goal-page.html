@@ -3,18 +3,17 @@
 } @else {
 <header class="intro">
   @if (drafting()) {
-    <h1>Where you are going</h1>
+    <h1>Set a learning goal</h1>
     <p>
-      Two steps. First the stack you use now. Then the stack you want to learn, and any skills you
-      might want along the way. Save creates a new goal.
+      Add the skills you use now. Then add the skills you want to learn. Save stores the goal.
     </p>
   } @else {
     <div class="map-head">
       <div>
         <h1>Your goals</h1>
-        <p>Each goal is a row. It starts from the stack you entered, then the steps to learn.</p>
+        <p>Each goal shows the skills you use now and the skills you’ll learn.</p>
       </div>
-      <app-button variant="primary" (click)="startNewGoal()">Add new goal</app-button>
+      <app-button variant="primary" (click)="startNewGoal()">Add goal</app-button>
     </div>
   }
 </header>
@@ -32,9 +31,9 @@
   />
   @if (step() === 0) {
   <app-card>
-    <h2>The stack you use now</h2>
+    <h2>Add skills you use</h2>
     <p class="hint">
-      Search for a skill. If it is already listed, add it. If it is not, create it from the same list.
+      Search for a skill you use. Add it from the list, or create it if it isn’t listed.
     </p>
     <app-field
       label="Search skills"
@@ -72,7 +71,7 @@
           <app-button variant="danger" (click)="removeHeld($index)">Remove</app-button>
         </li>
       } @empty {
-        <li class="empty">No skills yet. Add at least one before you continue.</li>
+        <li class="empty">No skills yet. Add at least one skill you use.</li>
       }
     </ul>
     <div class="actions">
@@ -82,15 +81,15 @@
       <app-button variant="primary" [disabled]="held().length === 0" (click)="next()">Next</app-button>
     </div>
     @if (held().length === 0) {
-      <p class="hint">Add the stack you use now. Next stays off until that list has a skill.</p>
+      <p class="hint">Add at least one skill you use. Then you can continue.</p>
     }
   </app-card>
   } @else {
   <app-card>
-    <h2>The stack you want to learn</h2>
+    <h2>Add skills to learn</h2>
     <p class="hint">
-      Search once. Add a listed skill to the stack, or to the skills you might want. If it is not
-      listed, create it from the same list.
+      Search for a skill you want to learn. Add it to this goal, or save it for later. Create it if
+      it isn’t listed.
     </p>
     <app-field
       label="Search skills"
@@ -112,7 +111,7 @@
               (click)="pickGoal(choice, 'stack')"
             >
               {{
-                choice.skillId !== null && inStack(choice.skillId) ? 'In the stack' : 'Add to the stack'
+                choice.skillId !== null && inStack(choice.skillId) ? 'On this goal' : 'Add to goal'
               }}
             </app-button>
             <app-button
@@ -125,7 +124,7 @@
               (click)="pickGoal(choice, 'extra')"
             >
               {{
-                choice.skillId !== null && inExtra(choice.skillId) ? 'Added' : 'Might want'
+                choice.skillId !== null && inExtra(choice.skillId) ? 'Saved for later' : 'Learn later'
               }}
             </app-button>
           </span>
@@ -150,12 +149,14 @@
           <app-button variant="danger" (click)="removeStack($index)">Remove</app-button>
         </li>
       } @empty {
-        <li class="empty">Pick the stack you want to learn.</li>
+        <li class="empty">Add at least one skill you want to learn.</li>
       }
     </ul>
 
-    <h2>Skills you might want</h2>
-    <p class="hint">Optional. These are not the stack itself. They are skills you might want to learn with it.</p>
+    <h2>Add skills for later</h2>
+    <p class="hint">
+      These aren’t required for the goal. They’re skills you may want to learn alongside it.
+    </p>
     <ul class="targets">
       @for (target of extraTargets(); track $index) {
         <li>
@@ -174,7 +175,7 @@
           <app-button variant="danger" (click)="removeExtra($index)">Remove</app-button>
         </li>
       } @empty {
-        <li class="empty">None yet.</li>
+        <li class="empty">No extra skills yet.</li>
       }
     </ul>
 
@@ -192,7 +193,7 @@
       </app-button>
     </div>
     @if (!canSave() && !busy()) {
-      <p class="hint">Add the stack you want to learn before saving.</p>
+      <p class="hint">Add at least one skill you want to learn, then save.</p>
     }
     @if (error(); as message) {
       <app-notice tone="danger">{{ message }}</app-notice>

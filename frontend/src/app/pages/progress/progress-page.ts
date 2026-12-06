@@ -102,9 +102,9 @@ export class ProgressPage {
             : item,
         ),
       );
-      this.notice.set('The remaining steps moved. Settings now uses these hours.');
+      this.notice.set('Remaining steps moved. Settings now uses these hours.');
     } catch (error) {
-      this.error.set(this.detail(error, 'The remaining steps could not be moved.'));
+      this.error.set(this.detail(error, 'We couldn’t move the remaining steps. Try again.'));
     } finally {
       this.busyId.set(null);
     }
@@ -141,7 +141,7 @@ export class ProgressPage {
       this.cards.set(cards);
       this.ready.set(true);
     } catch (error) {
-      this.error.set(this.detail(error, 'Progress could not be loaded.'));
+      this.error.set(this.detail(error, 'We couldn’t load progress. Refresh the page.'));
       this.ready.set(true);
     }
   }

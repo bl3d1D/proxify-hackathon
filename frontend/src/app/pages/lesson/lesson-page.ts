@@ -81,7 +81,7 @@ export class LessonPage {
       );
       if (!result.learned) {
         this.wrong.set(result.wrong);
-        this.notice.set('Those answers do not match the lesson. Read it again and try once more.');
+        this.notice.set('Those answers don’t match the lesson. Read it again, then try once more.');
         return;
       }
       this.course.update((current) => {
@@ -105,18 +105,18 @@ export class LessonPage {
       });
       if (result.step_completed) {
         this.notice.set(
-          `${lesson.title} is learned. This skill is done. ${result.goal_percent}% completed towards this goal.`,
+          `${lesson.title} is learned. This skill is done. ${result.goal_percent}% completed toward this goal.`,
         );
         return;
       }
-      this.notice.set(`Lesson learned. ${result.goal_percent}% completed towards this goal.`);
+      this.notice.set(`Lesson learned. ${result.goal_percent}% completed toward this goal.`);
       const next = this.course()?.lessons.find((item) => item.number === lesson.number + 1);
       if (next) {
         this.open(next);
-        this.notice.set(`Lesson learned. ${result.goal_percent}% completed towards this goal.`);
+        this.notice.set(`Lesson learned. ${result.goal_percent}% completed toward this goal.`);
       }
     } catch (error) {
-      this.error.set(this.detail(error, 'Those answers could not be saved.'));
+      this.error.set(this.detail(error, 'We couldn’t save those answers. Try again.'));
     } finally {
       this.busy.set(false);
     }
@@ -135,7 +135,7 @@ export class LessonPage {
       this.wrong.set([]);
     } catch (error) {
       this.course.set(null);
-      this.error.set(this.detail(error, 'These lessons could not be opened.'));
+      this.error.set(this.detail(error, 'We couldn’t open these lessons. Go back and try again.'));
     } finally {
       this.ready.set(true);
     }

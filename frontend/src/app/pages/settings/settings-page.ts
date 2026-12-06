@@ -3,6 +3,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
+import { Spinner } from '../../components/spinner/spinner';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
@@ -12,7 +13,7 @@ import { SessionService } from '../../services/session/session.service';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [Button, Card, Field, Notice],
+  imports: [Button, Card, Field, Notice, Spinner],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -122,7 +123,7 @@ export class SettingsPage {
       this.session.setProfile(nextProfile);
       this.currentPassword.set('');
       this.newPassword.set('');
-      this.notice.set('Account saved.');
+      this.notice.set('Settings saved.');
     } catch (error) {
       this.error.set(this.readError(error));
     } finally {
@@ -137,12 +138,12 @@ export class SettingsPage {
         return detail;
       }
       if (error.status === 0) {
-        return 'The API is not reachable.';
+        return 'We can’t reach the app right now. Check your connection, then try again.';
       }
       if (error.status === 422) {
-        return 'Check the name, the email, and the password, then save again.';
+        return 'Check your name, email, and password, then save again.';
       }
     }
-    return 'The account could not be saved.';
+    return 'We couldn’t save these settings. Try again.';
   }
 }

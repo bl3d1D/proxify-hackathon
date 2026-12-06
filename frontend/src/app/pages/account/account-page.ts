@@ -72,8 +72,8 @@ export class AccountPage {
       this.session.adopt(
         result,
         registering
-          ? 'Account created. Start with the stack you use now.'
-          : 'Signed in. Continue from your goal.',
+          ? 'Account created. Add the skills you use now.'
+          : 'You’re signed in. Your goals are ready.',
       );
       await this.router.navigateByUrl('/goal');
     } catch (error) {
@@ -90,12 +90,12 @@ export class AccountPage {
         return detail;
       }
       if (error.status === 0) {
-        return 'The API is not reachable.';
+        return 'We can’t reach the app right now. Check your connection, then try again.';
       }
       if (error.status === 422) {
-        return 'Use a real email, a password of at least 8 characters, and a name.';
+        return 'Use a real email, a password of at least 8 characters, and your full name.';
       }
     }
-    return 'The account could not be opened.';
+    return 'We couldn’t open this account. Try again.';
   }
 }
