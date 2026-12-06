@@ -1,9 +1,10 @@
-"""Classify a goal against a profile using only catalog parent links.
+"""Classify a goal against the skills someone already has.
 
-A parent is a prerequisite of its child. A sibling is not. Sharing an ancestor
-is not the same skill. Levels live on the profile and the goal, not in the file.
+A skill that another skill needs comes first. A neighboring skill does not
+count as the same skill. The sentences here are what the cards show.
 """
 
+import re
 from dataclasses import dataclass
 
 from app.domain.skill_graph import CatalogSkill, SkillCatalog
@@ -119,12 +120,15 @@ def _classify(
     held_level = held_levels.get(target.id)
     required = goal.required_proficiency
     if held_level is not None and _RANK[held_level] >= _RANK[required]:
-        reason = f"You already know {target.name} at {held_level}, which is enough for this goal."
+        reason = (
+            f"You already know {target.name} at {_level(held_level)}. "
+            "That is enough for this goal."
+        )
         return SKIP, None, reason, held_level
     if held_level is not None:
         reason = (
-            f"You know {target.name} at {held_level}. "
-            f"This goal needs {required}, so spend time getting stronger at it."
+            f"You know {target.name} at {_level(held_level)}. "
+            f"This goal needs {_level(required)}, so practice it until you reach that level."
         )
         return REFRESH, None, reason, held_level
 
@@ -134,11 +138,11 @@ def _classify(
         nearest = held_ancestors[0]
         hops = ancestors.index(nearest) + 1
         if hops == 1:
-            reason = f"You already know {nearest.name}. {target.name} is the next thing to learn."
+            reason = f"You already know {nearest.name}. Learn {target.name} next."
         else:
             reason = (
-                f"You already know {nearest.name}. {target.name} is still {hops} steps ahead, "
-                "so learn the steps between them first."
+                f"You already know {nearest.name}. "
+                f"Learn the skills between {nearest.name} and {target.name} first."
             )
         return DIRECT, hops, reason, None
 
@@ -150,18 +154,16 @@ def _classify(
     held_descendants = [catalog.require(skill_id) for skill_id in held_descendant_ids]
     if held_siblings:
         sibling = held_siblings[0]
-        parent = catalog.require(target.parent_id) if target.parent_id is not None else None
-        parent_name = parent.name if parent is not None else "the same foundation"
         reason = (
-            f"You know {sibling.name}, and {target.name} also builds on {parent_name}. "
-            f"Knowing {sibling.name} does not teach {target.name}, so learn {target.name} itself."
+            f"You know {sibling.name}. That does not cover {target.name}, "
+            f"so learn {target.name} too."
         )
         return PARTIAL, None, reason, None
     if held_descendants:
         child = held_descendants[0]
         reason = (
-            f"You know {child.name}, which comes after {target.name}. "
-            f"That does not cover {target.name}, so learn {target.name} first."
+            f"You know {child.name}. Learn {target.name} first, "
+            f"because {child.name} comes after it."
         )
         return PARTIAL, None, reason, None
 
@@ -169,21 +171,18 @@ def _classify(
     if related is not None:
         held_skill, shared = related
         reason = (
-            f"You know {held_skill.name}, and {target.name} also builds on {shared.name}. "
-            f"They are not the same skill, so learn {target.name} itself."
+            f"You know {held_skill.name}. {target.name} also uses {shared.name}, "
+            f"and it is still a different skill, so learn {target.name} too."
         )
         return RELATED, None, reason, None
 
     sample = _sample_held(catalog, held_levels)
     if sample is None:
-        reason = (
-            f"Nothing you already know leads to {target.name}, "
-            f"so start {target.name} from the beginning."
-        )
+        reason = f"Start {target.name} from the beginning."
     else:
         reason = (
-            f"{sample.name} does not lead to {target.name}, "
-            f"so start {target.name} from the beginning."
+            f"{sample.name} does not prepare you for {target.name}. "
+            f"Start {target.name} from the beginning."
         )
     return UNRELATED, None, reason, None
 
@@ -218,7 +217,7 @@ def _prerequisite(catalog: SkillCatalog, target_id: int, ancestor: CatalogSkill)
     chain = catalog.ancestors(target_id)
     index = chain.index(ancestor)
     child = catalog.require(target_id) if index == 0 else chain[index - 1]
-    reason = f"To learn {child.name}, go through {ancestor.name} first."
+    reason = f"Learn {ancestor.name} before you learn {child.name}."
     return GapEntry(
         skill_id=ancestor.id,
         custom_name=None,
@@ -241,8 +240,8 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
             transfer=SKIP,
             bucket=BUCKET_SKIP,
             reason=(
-                f"You already know {name} at {held_level}, which is enough for this goal. "
-                "It is not a listed skill, so there is no earlier step."
+                f"You already know {name} at {_level(held_level)}. "
+                "That is enough for this goal."
             ),
             required_proficiency=required,
             held_proficiency=held_level,
@@ -255,8 +254,8 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
             transfer=REFRESH,
             bucket=BUCKET_REFRESH,
             reason=(
-                f"You know {name} at {held_level}. This goal needs {required}. "
-                "It is not a listed skill, so there is no earlier step."
+                f"You know {name} at {_level(held_level)}. "
+                f"This goal needs {_level(required)}, so practice it until you reach that level."
             ),
             required_proficiency=required,
             held_proficiency=held_level,
@@ -267,10 +266,67 @@ def _custom_entry(target: GoalTarget, held_custom: dict[str, str]) -> GapEntry:
         name=name,
         transfer=UNRELATED,
         bucket=BUCKET_MISSING,
-        reason=f"{name} is not a listed skill, so there is no earlier step. Learn it on its own.",
+        reason=f"Learn {name} from the beginning.",
         required_proficiency=required,
     )
 
 
 def _custom_key(name: str | None) -> str:
     return (name or "").strip().casefold()
+
+
+def _level(name: str) -> str:
+    article = "an" if name[:1].lower() in "aeiou" else "a"
+    return f"{article} {name} level"
+
+
+_PARENT = re.compile(
+    r"^(.+) is the parent of (.+), and it is not "
+    r"(?:on the profile|in the stack you already have)\.$"
+)
+_NO_SHARED = re.compile(r"^(.+) and (.+) do not share a parent in the catalog\.$")
+_NO_LEAD = re.compile(r"^(.+) does not lead to (.+), so start \2 from the beginning\.$")
+_ANCESTOR = re.compile(
+    r"^(.+) and (.+) share .+ as an ancestor\. "
+    r"They are not the same skill, and \2 is still missing\.$"
+)
+_ADDED = re.compile(r"^You added (.+) to this gap\.$")
+_NO_PROFILE = re.compile(r"^(.+) does not share a parent with any skill on the profile\.$")
+_CHILDREN = re.compile(r"^(.+) and (.+) are both children of .+\.")
+_NEXT_THING = re.compile(r"^You already know (.+)\. (.+) is the next thing to learn\.$")
+_GO_THROUGH = re.compile(r"^To learn (.+), go through (.+) first\.$")
+
+
+def rewrite_reason(reason: str) -> str:
+    """Turn an older card sentence into the current wording.
+
+    Saved goals keep the sentence from the day they were created. The cards
+    read that sentence, so this maps the old graph wording onto the same fact.
+    """
+
+    if match := _PARENT.match(reason):
+        earlier, later = match.group(1), match.group(2)
+        return f"Learn {earlier} before you learn {later}."
+    if match := _NO_SHARED.match(reason):
+        known, target = match.group(1), match.group(2)
+        return f"{known} does not prepare you for {target}. Start {target} from the beginning."
+    if match := _NO_LEAD.match(reason):
+        known, target = match.group(1), match.group(2)
+        return f"{known} does not prepare you for {target}. Start {target} from the beginning."
+    if match := _ANCESTOR.match(reason):
+        known, target = match.group(1), match.group(2)
+        return f"You know {known}. {target} is a different skill, so learn {target} too."
+    if match := _ADDED.match(reason):
+        return f"You added {match.group(1)} to this goal."
+    if match := _NO_PROFILE.match(reason):
+        return f"Start {match.group(1)} from the beginning."
+    if match := _CHILDREN.match(reason):
+        known, target = match.group(1), match.group(2)
+        return f"You know {known}. That does not cover {target}, so learn {target} too."
+    if match := _NEXT_THING.match(reason):
+        known, target = match.group(1), match.group(2)
+        return f"You already know {known}. Learn {target} next."
+    if match := _GO_THROUGH.match(reason):
+        later, earlier = match.group(1), match.group(2)
+        return f"Learn {earlier} before you learn {later}."
+    return reason

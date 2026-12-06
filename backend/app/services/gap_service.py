@@ -30,6 +30,7 @@ from app.domain.gap import (
     GoalTarget,
     HeldSkill,
     analyze,
+    rewrite_reason,
 )
 from app.domain.skill_graph import SkillCatalog
 from app.models.goal import GapAnalysis, Goal, GoalSkill
@@ -309,7 +310,7 @@ def _view(item: StoredGapItem) -> GapItemRead:
         custom_name=item.custom_name,
         name=item.name,
         transfer=item.transfer,
-        reason=item.reason,
+        reason=rewrite_reason(item.reason),
         hops=item.hops,
         required_proficiency=item.required_proficiency,
         held_proficiency=item.held_proficiency,

@@ -22,6 +22,7 @@ from app.core.exceptions import (
     StepClosed,
     StepNotFound,
 )
+from app.domain.gap import rewrite_reason
 from app.domain.lessons import LESSON_COUNT, Lesson, build_lessons
 from app.domain.path import (
     PathOrderError,
@@ -82,7 +83,7 @@ class PathService:
                     name=item.name,
                     transfer=item.transfer,
                     bucket=item.bucket,
-                    reason=item.reason,
+                    reason=rewrite_reason(item.reason),
                     required_proficiency=item.required_proficiency,
                     included=item.included,
                 )
@@ -122,7 +123,7 @@ class PathService:
                 skill_id=draft.skill_id,
                 custom_name=draft.custom_name if draft.skill_id is None else None,
                 title=draft.name,
-                description=draft.reason,
+                description=rewrite_reason(draft.reason),
                 objectives="",
                 estimated_minutes=amount,
                 priority=index + 1,
@@ -130,7 +131,7 @@ class PathService:
                 completion_criteria=(
                     f"Mark this done when you can use {draft.name} for the work this goal asks for."
                 ),
-                reason=draft.reason,
+                reason=rewrite_reason(draft.reason),
                 transfer=draft.transfer,
                 status=NOT_STARTED,
                 position=index + 1,
@@ -446,7 +447,7 @@ class PathService:
             estimated_minutes=step.estimated_minutes,
             position=step.position,
             transfer=step.transfer,
-            reason=step.reason,
+            reason=rewrite_reason(step.reason),
             status=step.status,
             scheduled_start=step.scheduled_start,
             completed_at=step.completed_at,

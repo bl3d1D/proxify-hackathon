@@ -10,6 +10,7 @@ from app.domain.gap import (
     GoalTarget,
     HeldSkill,
     analyze,
+    rewrite_reason,
 )
 from app.domain.skill_graph import SkillCatalog
 
@@ -111,4 +112,20 @@ def test_custom_goal_skill_has_no_inferred_parent() -> None:
     )
     assert len(entries) == 1
     assert entries[0].transfer == UNRELATED
-    assert "not a listed skill" in entries[0].reason
+    assert entries[0].reason == "Learn Board games from the beginning."
+
+
+def test_saved_card_sentences_drop_parent_and_profile() -> None:
+    assert (
+        rewrite_reason("DevOps is the parent of Kubernetes, and it is not on the profile.")
+        == "Learn DevOps before you learn Kubernetes."
+    )
+    assert (
+        rewrite_reason("React.js and Kubernetes do not share a parent in the catalog.")
+        == "React.js does not prepare you for Kubernetes. Start Kubernetes from the beginning."
+    )
+    assert rewrite_reason("You added Docker to this gap.") == "You added Docker to this goal."
+    assert (
+        rewrite_reason("You already know Python. Django is the next thing to learn.")
+        == "You already know Python. Learn Django next."
+    )
