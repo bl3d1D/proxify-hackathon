@@ -12,7 +12,7 @@
     <div class="map-head">
       <div>
         <h1>Your goals</h1>
-        <p>Each goal sits beside the others. It starts from the stack you entered, then the steps to learn.</p>
+        <p>Each goal is a row. It starts from the stack you entered, then the steps to learn.</p>
       </div>
       <app-button variant="primary" (click)="startNewGoal()">Add new goal</app-button>
     </div>
@@ -206,13 +206,8 @@
 }
 
 @if (!drafting()) {
-  <div id="map" class="entries">
-    @for (path of paths(); track path.analysis.goal_id) {
-      <section class="entry">
-        <h2>{{ path.title }}</h2>
-        <app-skill-map [here]="path.starts" [stops]="stopsFor(path)" (remove)="removeStop($event)" />
-      </section>
-    }
+  <div id="map">
+    <app-goal-table [rows]="goalRows()" (remove)="removeStop($event)" />
   </div>
 }
 }

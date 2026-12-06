@@ -3,15 +3,23 @@
   vertical-align: middle;
 }
 
+:host:not(.compact) {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+}
+
 .spin {
   display: inline-flex;
 }
 
 .ring {
   box-sizing: border-box;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 2px solid color-mix(in srgb, var(--color-pine) 28%, white);
+  width: 4rem;
+  height: 4rem;
+  border: 4px solid color-mix(in srgb, var(--color-pine) 28%, white);
   border-top-color: var(--color-pine);
   border-radius: 999px;
   animation: spin 0.7s linear infinite;
@@ -20,6 +28,7 @@
 :host.compact .ring {
   width: 1.125rem;
   height: 1.125rem;
+  border-width: 2px;
 }
 
 .label {

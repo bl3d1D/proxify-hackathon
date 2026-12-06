@@ -6,7 +6,8 @@ import { Button } from '../../components/button/button';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
-import { MapSkill, MapStop, SkillMap } from '../../components/skill-map/skill-map';
+import { GoalTable } from '../../components/goal-table/goal-table';
+import { MapSkill, MapStop } from '../../components/skill-map/skill-map';
 import { Spinner } from '../../components/spinner/spinner';
 import { Steps } from '../../components/steps/steps';
 import {
@@ -50,7 +51,7 @@ interface SavedPath {
 
 @Component({
   selector: 'app-goal-page',
-  imports: [Button, Card, Field, Notice, SkillMap, Spinner, Steps],
+  imports: [Button, Card, Field, GoalTable, Notice, Spinner, Steps],
   templateUrl: './goal-page.html',
   styleUrl: './goal-page.css',
 })
@@ -82,6 +83,14 @@ export class GoalPage {
     () => !this.busy() && this.session.profile() !== null && this.stackTargets().length > 0,
   );
   protected readonly reachable = computed(() => (this.held().length === 0 ? 0 : this.furthest()));
+  protected readonly goalRows = computed(() =>
+    this.paths().map((path) => ({
+      id: path.analysis.goal_id,
+      title: path.title,
+      starts: path.starts.map((skill) => skill.name),
+      stops: this.stopsFor(path),
+    })),
+  );
 
   constructor() {
     void this.load();
