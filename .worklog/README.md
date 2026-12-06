@@ -288,7 +288,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The goal’s two steps are a track of circles. The step you are on is filled, with a ring. A step you have passed shows a check and a teal connector. A step you cannot open yet stays quiet and is not clickable.
 - **Why:** The user asked to replace the underlined step labels. A track shows which step is current and which one is already done.
 - **Agent's role:** The user asked for this. The agent redrew the existing step control.
-- **Commits:**
+- **Commits:** a47d462
 
 ## Anything else
 
