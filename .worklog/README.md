@@ -282,6 +282,14 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The user asked for this. The agent applied it across the existing screens.
 - **Commits:** 726a55f
 
+### D26. A connected stepper on the goal
+
+- **When:** day 2, interface
+- **Choice:** The goal’s two steps are a track of circles. The step you are on is filled, with a ring. A step you have passed shows a check and a teal connector. A step you cannot open yet stays quiet and is not clickable.
+- **Why:** The user asked to replace the underlined step labels. A track shows which step is current and which one is already done.
+- **Agent's role:** The user asked for this. The agent redrew the existing step control.
+- **Commits:**
+
 ## Anything else
 
 An account owns one profile. The password is stored as a hash, and the browser stores the JWT. Each saved goal is its own map. Path schedules it, and lessons count toward that goal. The agent is still later.

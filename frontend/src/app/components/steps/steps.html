@@ -1,15 +1,35 @@
 <ol class="steps" aria-label="Steps">
   @for (label of labels(); track label) {
-    <li>
+    <li
+      class="step"
+      [class.complete]="$index < current()"
+      [class.current]="current() === $index"
+      [class.open]="$index > current() && $index <= furthest()"
+      [class.locked]="$index > furthest()"
+    >
       <button
         type="button"
-        [class.current]="current() === $index"
         [disabled]="$index > furthest()"
         [attr.aria-current]="current() === $index ? 'step' : null"
         (click)="chosen.emit($index)"
       >
-        <span class="index">{{ $index + 1 }}</span>
-        {{ label }}
+        <span class="marker" aria-hidden="true">
+          @if ($index < current()) {
+            <svg class="check" viewBox="0 0 16 16">
+              <path
+                d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          } @else {
+            {{ $index + 1 }}
+          }
+        </span>
+        <span class="label">{{ label }}</span>
       </button>
     </li>
   }
