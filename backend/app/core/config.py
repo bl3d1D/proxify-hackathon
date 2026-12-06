@@ -33,7 +33,7 @@ class Settings(BaseSettings):
 
     database_url: str = Field(default_factory=default_database_url)
     skills_path: Path = Field(default_factory=default_skills_path)
-    cors_origins: str = "http://127.0.0.1:4217,http://localhost:4217"
+    cors_origins: str = "http://127.0.0.1:4317,http://localhost:4317"
     jwt_secret: str = "local-dev-only-metamorphosis-jwt"
     jwt_ttl_hours: int = 24 * 14
 

@@ -29,7 +29,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8011
 
 The API applies Alembic migrations and loads `skills.json` when it starts. The database file is `backend/data/metamorphosis.db`.
 
-Interface, on port 4217:
+Interface, on port 4317:
 
 ```bash
 cd frontend
@@ -37,7 +37,7 @@ npm install
 npm start
 ```
 
-Open `http://127.0.0.1:4217`. The dev server listens on every interface so a forwarded port can reach it, and it proxies `/api` to the Python process.
+Open `http://127.0.0.1:4317`. The dev server listens on every interface so a forwarded port can reach it, and it proxies `/api` to the Python process.
 
 ## Tests
 
