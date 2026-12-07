@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
 import { Button } from '../button/button';
+import { Icon } from '../icon/icon';
 
 export interface MapSkill {
   name: string;
@@ -17,7 +18,7 @@ export interface MapStop {
 
 @Component({
   selector: 'app-skill-map',
-  imports: [Button],
+  imports: [Button, Icon],
   templateUrl: './skill-map.html',
   styleUrl: './skill-map.css',
 })

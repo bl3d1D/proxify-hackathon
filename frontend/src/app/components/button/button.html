@@ -1,8 +1,11 @@
 <button
   [attr.type]="type()"
   [disabled]="disabled()"
-  [attr.title]="title() || null"
-  [class]="'btn ' + variant() + (block() ? ' block' : '')"
+  [attr.title]="title() || label() || null"
+  [class]="'btn ' + variant() + (block() ? ' block' : '') + (icon() ? ' icon' : '')"
 >
   <ng-content />
+  @if (label()) {
+    <span class="sr">{{ label() }}</span>
+  }
 </button>

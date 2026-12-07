@@ -3,6 +3,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
+import { Icon } from '../../components/icon/icon';
 import { Card } from '../../components/card/card';
 import { Field } from '../../components/field/field';
 import { Notice } from '../../components/notice/notice';
@@ -51,7 +52,7 @@ interface SavedPath {
 
 @Component({
   selector: 'app-goal-page',
-  imports: [Button, Card, Field, GoalTable, Notice, Spinner, Steps],
+  imports: [Button, Card, Field, GoalTable, Icon, Notice, Spinner, Steps],
   templateUrl: './goal-page.html',
   styleUrl: './goal-page.css',
 })

@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
 import { Button } from '../button/button';
+import { Icon } from '../icon/icon';
 import { MapStop } from '../skill-map/skill-map';
 
 export interface GoalRow {
@@ -12,7 +13,7 @@ export interface GoalRow {
 
 @Component({
   selector: 'app-goal-table',
-  imports: [Button],
+  imports: [Button, Icon],
   templateUrl: './goal-table.html',
   styleUrl: './goal-table.css',
 })

@@ -15,5 +15,7 @@ export class Button {
   readonly variant = input<ButtonVariant>('primary');
   readonly disabled = input(false);
   readonly block = input(false);
+  readonly icon = input(false);
+  readonly label = input('');
   readonly title = input('');
 }

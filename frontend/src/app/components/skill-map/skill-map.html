@@ -27,7 +27,14 @@
               <p class="reason">{{ stop.reason }}</p>
             </div>
             @if (stop.skillId !== null) {
-              <app-button variant="danger" (click)="remove.emit(stop)">Remove</app-button>
+              <app-button
+                variant="danger"
+                [icon]="true"
+                [label]="'Remove ' + stop.name"
+                (click)="remove.emit(stop)"
+              >
+                <app-icon name="x" />
+              </app-button>
             }
           </div>
         </li>

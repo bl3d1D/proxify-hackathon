@@ -48,10 +48,20 @@
           <span>{{ choice.create ? 'Create “' + choice.name + '”' : choice.name }}</span>
           <app-button
             variant="text"
+            [icon]="true"
             [disabled]="choice.skillId !== null && heldAlready(choice.skillId)"
+            [label]="
+              choice.skillId !== null && heldAlready(choice.skillId)
+                ? choice.name + ' added'
+                : 'Add ' + choice.name
+            "
             (click)="pickHeld(choice)"
           >
-            {{ choice.skillId !== null && heldAlready(choice.skillId) ? 'Added' : 'Add' }}
+            @if (choice.skillId !== null && heldAlready(choice.skillId)) {
+              <app-icon name="check" />
+            } @else {
+              <app-icon name="plus" />
+            }
           </app-button>
         </li>
       }
@@ -68,7 +78,14 @@
               }
             </select>
           </label>
-          <app-button variant="danger" (click)="removeHeld($index)">Remove</app-button>
+          <app-button
+            variant="danger"
+            [icon]="true"
+            [label]="'Remove ' + draft.label"
+            (click)="removeHeld($index)"
+          >
+            <app-icon name="x" />
+          </app-button>
         </li>
       } @empty {
         <li class="empty">No skills yet. Add at least one skill you use.</li>
@@ -105,14 +122,22 @@
           <span class="result-actions">
             <app-button
               variant="text"
+              [icon]="true"
               [disabled]="
                 choice.skillId !== null ? inStack(choice.skillId) : namedTaken(choice.name)
               "
+              [label]="
+                choice.skillId !== null && inStack(choice.skillId)
+                  ? choice.name + ' is on this goal'
+                  : 'Add ' + choice.name + ' to this goal'
+              "
               (click)="pickGoal(choice, 'stack')"
             >
-              {{
-                choice.skillId !== null && inStack(choice.skillId) ? 'On this goal' : 'Add to goal'
-              }}
+              @if (choice.skillId !== null && inStack(choice.skillId)) {
+                <app-icon name="check" />
+              } @else {
+                <app-icon name="plus" />
+              }
             </app-button>
             <app-button
               variant="text"
@@ -146,7 +171,14 @@
               }
             </select>
           </label>
-          <app-button variant="danger" (click)="removeStack($index)">Remove</app-button>
+          <app-button
+            variant="danger"
+            [icon]="true"
+            [label]="'Remove ' + target.name"
+            (click)="removeStack($index)"
+          >
+            <app-icon name="x" />
+          </app-button>
         </li>
       } @empty {
         <li class="empty">Add at least one skill you want to learn.</li>
@@ -172,7 +204,14 @@
               }
             </select>
           </label>
-          <app-button variant="danger" (click)="removeExtra($index)">Remove</app-button>
+          <app-button
+            variant="danger"
+            [icon]="true"
+            [label]="'Remove ' + target.name"
+            (click)="removeExtra($index)"
+          >
+            <app-icon name="x" />
+          </app-button>
         </li>
       } @empty {
         <li class="empty">No extra skills yet.</li>
