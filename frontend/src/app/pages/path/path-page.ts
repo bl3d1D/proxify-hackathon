@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
+import { Icon } from '../../components/icon/icon';
 import { Spinner } from '../../components/spinner/spinner';
 import { Card } from '../../components/card/card';
 import { Notice } from '../../components/notice/notice';
@@ -20,7 +21,7 @@ interface PathCard {
 
 @Component({
   selector: 'app-path-page',
-  imports: [Button, Card, Notice, Spinner],
+  imports: [Button, Card, Icon, Notice, Spinner],
   templateUrl: './path-page.html',
   styleUrl: './path-page.css',
 })

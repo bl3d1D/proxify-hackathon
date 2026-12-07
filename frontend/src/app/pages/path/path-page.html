@@ -37,6 +37,17 @@
                         [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
                         (click)="openLessons(step.id)"
                       >
+                        @switch (step.status) {
+                          @case ('completed') {
+                            <app-icon name="again" size="sm" />
+                          }
+                          @case ('in_progress') {
+                            <app-icon name="arrow-right" size="sm" />
+                          }
+                          @default {
+                            <app-icon name="play" size="sm" />
+                          }
+                        }
                         {{ lessonLabel(step.status) }}
                       </app-button>
                     </div>
@@ -49,6 +60,7 @@
               This goal isn’t scheduled yet. Scheduling uses your weekly hours from Settings.
             </p>
             <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
+              <app-icon name="calendar" size="sm" />
               Schedule goal
             </app-button>
           }

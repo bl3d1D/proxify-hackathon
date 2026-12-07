@@ -26,7 +26,10 @@
       }
     </nav>
     <div class="logout">
-      <app-button variant="ghost" [block]="true" (click)="logout()">Log out</app-button>
+      <app-button variant="ghost" [block]="true" (click)="logout()">
+        <app-icon name="logout" size="sm" />
+        Log out
+      </app-button>
     </div>
   </div>
 </aside>

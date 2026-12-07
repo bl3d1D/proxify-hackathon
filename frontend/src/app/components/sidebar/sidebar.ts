@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { filter } from 'rxjs';
 
 import { Button } from '../button/button';
+import { Icon } from '../icon/icon';
 import { Logo } from '../logo/logo';
 
 export interface SidebarLink {
@@ -12,7 +13,7 @@ export interface SidebarLink {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, Logo, Button],
+  imports: [RouterLink, RouterLinkActive, Logo, Button, Icon],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
   host: {

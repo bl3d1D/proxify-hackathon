@@ -13,7 +13,10 @@
         <h1>Your goals</h1>
         <p>Each goal shows the skills you use now and the skills you’ll learn.</p>
       </div>
-      <app-button variant="primary" (click)="startNewGoal()">Add goal</app-button>
+      <app-button variant="primary" (click)="startNewGoal()">
+        <app-icon name="plus" size="sm" />
+        Add goal
+      </app-button>
     </div>
   }
 </header>
@@ -95,7 +98,10 @@
       @if (paths().length > 0) {
         <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
       }
-      <app-button variant="primary" [disabled]="held().length === 0" (click)="next()">Next</app-button>
+      <app-button variant="primary" [disabled]="held().length === 0" (click)="next()">
+        Next
+        <app-icon name="arrow-right" size="sm" />
+      </app-button>
     </div>
     @if (held().length === 0) {
       <p class="hint">Add at least one skill you use. Then you can continue.</p>
@@ -141,16 +147,20 @@
             </app-button>
             <app-button
               variant="text"
+              [icon]="true"
               [disabled]="
                 choice.skillId !== null
                   ? inExtra(choice.skillId) || inStack(choice.skillId)
                   : namedTaken(choice.name)
               "
+              [label]="
+                choice.skillId !== null && inExtra(choice.skillId)
+                  ? choice.name + ' saved for later'
+                  : 'Learn ' + choice.name + ' later'
+              "
               (click)="pickGoal(choice, 'extra')"
             >
-              {{
-                choice.skillId !== null && inExtra(choice.skillId) ? 'Saved for later' : 'Learn later'
-              }}
+              <app-icon name="bookmark" />
             </app-button>
           </span>
         </li>
@@ -219,7 +229,10 @@
     </ul>
 
     <div class="actions">
-      <app-button variant="ghost" (click)="goTo(0)">Back</app-button>
+      <app-button variant="ghost" (click)="goTo(0)">
+        <app-icon name="arrow-left" size="sm" />
+        Back
+      </app-button>
       @if (paths().length > 0) {
         <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
       }

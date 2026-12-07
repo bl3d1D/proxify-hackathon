@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
+import { Icon } from '../../components/icon/icon';
 import { Spinner } from '../../components/spinner/spinner';
 import { Notice } from '../../components/notice/notice';
 import { Lesson, Lessons } from '../../services/path/path.models';
@@ -11,7 +12,7 @@ import { PathService } from '../../services/path/path.service';
 
 @Component({
   selector: 'app-lesson-page',
-  imports: [Button, Notice, RouterLink, Spinner],
+  imports: [Button, Icon, Notice, RouterLink, Spinner],
   templateUrl: './lesson-page.html',
   styleUrl: './lesson-page.css',
 })

@@ -1,10 +1,16 @@
 @if (!ready()) {
   <app-spinner label="Opening the lessons" />
 } @else if (error(); as message) {
-  <a class="back" routerLink="/path">Back to Path</a>
+  <a class="back" routerLink="/path">
+    <app-icon name="arrow-left" size="sm" />
+    Back to Path
+  </a>
   <app-notice tone="danger">{{ message }}</app-notice>
 } @else if (course(); as course) {
-  <a class="back" routerLink="/path">Back to Path</a>
+  <a class="back" routerLink="/path">
+    <app-icon name="arrow-left" size="sm" />
+    Back to Path
+  </a>
   <header class="intro">
     <h1>{{ course.skill }}</h1>
     <p>
@@ -64,6 +70,7 @@
           </fieldset>
         }
         <app-button variant="primary" [disabled]="!canCheck()" (click)="check()">
+          <app-icon name="check" size="sm" />
           Check answers
         </app-button>
       }
