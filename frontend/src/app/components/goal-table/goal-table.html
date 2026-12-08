@@ -31,16 +31,14 @@
                 @for (stop of row.stops; track stop.key) {
                   <li>
                     <span>{{ stop.name }}</span>
-                    @if (stop.skillId !== null) {
-                      <app-button
-                        variant="danger"
-                        [icon]="true"
-                        [label]="'Remove ' + stop.name"
-                        (click)="remove.emit(stop)"
-                      >
-                        <app-icon name="x" />
-                      </app-button>
-                    }
+                    <app-button
+                      variant="danger"
+                      [icon]="true"
+                      [label]="'Remove ' + stop.name"
+                      (click)="remove.emit(stop)"
+                    >
+                      <app-icon name="x" />
+                    </app-button>
                   </li>
                 }
               </ul>

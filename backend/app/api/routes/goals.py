@@ -58,3 +58,13 @@ def remove_gap_skill(
     user: UserDep,
 ) -> GapAnalysisRead:
     return service.remove_gap_skill(analysis_id, user.id, skill_id)
+
+
+@router.delete("/gap-analyses/{analysis_id}/custom-skills", response_model=GapAnalysisRead)
+def remove_custom_gap_skill(
+    analysis_id: int,
+    name: str,
+    service: ServiceDep,
+    user: UserDep,
+) -> GapAnalysisRead:
+    return service.remove_custom_gap_skill(analysis_id, user.id, name)

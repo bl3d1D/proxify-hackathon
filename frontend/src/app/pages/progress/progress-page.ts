@@ -15,7 +15,7 @@ import {
   dayLabel,
   hoursLabel,
   PathProgress,
-  todayInTirane,
+  todayLocal,
   whenLabel,
 } from '../../services/path/path.models';
 import { PathService } from '../../services/path/path.service';
@@ -87,7 +87,7 @@ export class ProgressPage {
       const path = await firstValueFrom(
         this.paths.reschedule(card.pathId, {
           weekly_minutes: weekly,
-          as_of: todayInTirane(),
+          as_of: todayLocal(),
           missed_days: Number(card.missed),
         }),
       );

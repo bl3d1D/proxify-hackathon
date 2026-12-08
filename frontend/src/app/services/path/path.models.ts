@@ -133,8 +133,12 @@ export function statusLabel(status: string): string {
   return 'Not started';
 }
 
-export function todayInTirane(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tirane' }).format(new Date());
+export function todayLocal(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 export function whenLabel(iso: string): string {
@@ -143,6 +147,5 @@ export function whenLabel(iso: string): string {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: 'Europe/Tirane',
   });
 }

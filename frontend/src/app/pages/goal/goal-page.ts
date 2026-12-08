@@ -336,13 +336,13 @@ export class GoalPage {
   }
 
   protected async removeStop(stop: MapStop): Promise<void> {
-    if (stop.skillId === null) {
-      return;
-    }
     this.busy.set(true);
     this.error.set(null);
     try {
-      const updated = await firstValueFrom(this.goals.removeSkill(stop.analysisId, stop.skillId));
+      const updated =
+        stop.skillId === null
+          ? await firstValueFrom(this.goals.removeCustomSkill(stop.analysisId, stop.name))
+          : await firstValueFrom(this.goals.removeSkill(stop.analysisId, stop.skillId));
       this.paths.update((paths) =>
         paths.map((path) =>
           path.analysis.id === stop.analysisId ? { ...path, analysis: updated } : path,

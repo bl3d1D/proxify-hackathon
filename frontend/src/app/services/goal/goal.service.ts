@@ -33,6 +33,13 @@ export class GoalService {
     );
   }
 
+  removeCustomSkill(analysisId: number, name: string): Observable<GapAnalysis> {
+    return this.http.delete<GapAnalysis>(
+      `/api/gap-analyses/${analysisId}/custom-skills?name=${encodeURIComponent(name)}`,
+      this.options(),
+    );
+  }
+
   private options(): { headers?: { Authorization: string } } {
     const token = this.auth.token();
     if (!token) {

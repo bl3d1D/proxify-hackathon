@@ -128,6 +128,27 @@ class GapService:
                 return self._present(analysis, goal, profile)
         raise GapSkillNotListed()
 
+    def remove_custom_gap_skill(
+        self,
+        analysis_id: int,
+        user_id: int,
+        custom_name: str,
+    ) -> GapAnalysisRead:
+        analysis, goal, profile = self._owned_analysis(analysis_id, user_id)
+        target_key = custom_name.strip().casefold()
+        stored = _load(analysis.document)
+        for item in stored.items:
+            if (
+                item.skill_id is None
+                and (item.custom_name or item.name).strip().casefold() == target_key
+                and item.included
+            ):
+                item.included = False
+                analysis.document = stored.model_dump_json()
+                self._session.flush()
+                return self._present(analysis, goal, profile)
+        raise GapSkillNotListed()
+
     def _owned_profile(self, profile_id: int, user_id: int) -> Profile:
         profile = self._profiles.get(profile_id)
         if profile is None or profile.user_id != user_id:

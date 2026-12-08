@@ -220,3 +220,32 @@ def test_rerun_uses_the_profile_as_it_is_now(client: TestClient) -> None:
     assert [item["name"] for item in body["missing"]] == ["TypeScript", "Angular"]
     assert body["missing"][-1]["transfer"] == "direct_foundation"
     assert body["missing"][-1]["hops"] == 2
+
+
+def test_remove_custom_skill_from_gap_analysis(client: TestClient) -> None:
+    profile = _create(client, "Custom Gap")
+    headers = _headers(str(profile["access_token"]))
+    goal = client.post(
+        f"/api/profiles/{profile['id']}/goals",
+        headers=headers,
+        json={
+            "title": "Learn HTMX",
+            "kind": "project",
+            "skills": [
+                {"skill_id": 75, "required_proficiency": "beginner"},
+                {"custom_name": "HTMX", "required_proficiency": "beginner"},
+            ],
+            "starting_skills": [{"skill_id": 7, "proficiency": "intermediate"}],
+        },
+    )
+    assert goal.status_code == 201
+    analysis = client.post(f"/api/goals/{goal.json()['id']}/gap-analysis", headers=headers).json()
+    assert [item["name"] for item in analysis["missing"]] == ["Python", "HTMX"]
+
+    removed = client.delete(
+        f"/api/gap-analyses/{analysis['id']}/custom-skills",
+        params={"name": "HTMX"},
+        headers=headers,
+    )
+    assert removed.status_code == 200
+    assert [item["name"] for item in removed.json()["missing"]] == ["Python"]

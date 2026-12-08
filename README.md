@@ -23,6 +23,8 @@ When a goal is scheduled into a learning path, the Python `AgentService` enriche
 
 Two processes. Use Python 3.12 or newer, and Node 22.
 
+You can use the root `Makefile` (`make setup`, `make dev-backend`, `make dev-frontend`, `make check`) or run each process directly:
+
 API, on port 8011:
 
 ```bash
@@ -46,6 +48,12 @@ npm start
 Open `http://127.0.0.1:4317`. The dev server listens on every interface so a forwarded port can reach it, and it proxies `/api` to the Python process.
 
 ## Tests
+
+```bash
+make check
+```
+
+Or run individually:
 
 ```bash
 cd backend && source .venv/bin/activate && pytest && ruff check app tests

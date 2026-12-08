@@ -10,7 +10,7 @@ Key decisions that shaped Metamorphosis AI, linked to commits with `Decision: D#
 | Interface (API, CLI, UI, other) | API and Angular UI |
 | Coding agent(s) and model(s) | Cursor Grok 4.7, Antigravity |
 | LLM used in the agent feature | Open-source local Ollama default (`qwen2.5:7b`) or any `.env` OpenAI-compatible model, with deterministic Python fallback |
-| Extensions built, if any | Lesson coach, critic verification |
+| Extensions built, if any | Lesson coach, critic verification, custom-skill removal, CI workflow |
 
 ## Decisions
 
@@ -145,6 +145,11 @@ Key decisions that shaped Metamorphosis AI, linked to commits with `Decision: D#
 - **Why:** Makes wizard progress immediately clear at a glance.
 
 ### D27. Add an LLM path enricher, catalog critic, and lesson coach with open-source default and deterministic fallback
-- **When:** day 3, agent
+- **When:** day 3, agent | **Commits:** `e3fe19f`
 - **Choice:** Add `AgentService` + `LLMClient` in Python using synchronous `httpx`, defaulting to local Ollama (`qwen2.5:7b`) or any `.env` OpenAI-compatible provider, verifying every LLM response against the catalog (`parent_id` order, zero hallucinated skills), unlocking independent sibling steps (`canOpen`), and falling back deterministically (`ai_status="fallback"`) on any error or timeout with UI **Test fallback** and lesson coach controls.
 - **Why:** Fulfills core agent capability with zero vendor lock-in while guaranteeing offline reliability and verifiable failure handling.
+
+### D28. Fix custom-skill removal, local timezone, and add CI/Makefile workflows
+- **When:** day 3, architecture
+- **Choice:** Add `DELETE /api/gap-analyses/{id}/custom-skills` and wire remove buttons for custom stops, replace hardcoded `Europe/Tirane` dates with local browser timezone, and add root `Makefile` + GitHub Actions CI enforcing tests, lint, build, and `< 200` worklog lines.
+- **Why:** Closes real UX bugs and ensures repeatable verification on every push.
