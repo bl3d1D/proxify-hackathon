@@ -1,0 +1,209 @@
+@if (!ready()) {
+  <app-spinner label="Loading your notes" />
+} @else {
+  <header class="intro">
+    <div class="head-row">
+      <div>
+        <h1>Notes</h1>
+        <p>Keep study takeaways, code patterns, and links you find online in one place.</p>
+      </div>
+      @if (!editing()) {
+        <app-button variant="primary" (click)="openNew()">
+          <app-icon name="plus" size="sm" />
+          Add note
+        </app-button>
+      }
+    </div>
+  </header>
+
+  @if (notice(); as message) {
+    <app-notice tone="ok">{{ message }}</app-notice>
+  }
+
+  @if (error(); as message) {
+    <app-notice tone="danger">{{ message }}</app-notice>
+  }
+
+  @if (editing()) {
+    <app-card class="editor">
+      <h2>{{ editId() === null ? 'New study note' : 'Edit study note' }}</h2>
+      <div class="form-grid">
+        <app-field
+          label="Title"
+          placeholder="React rendering performance notes"
+          [maxlength]="160"
+          [value]="title()"
+          (changed)="title.set($event)"
+        />
+        <label class="field">
+          <span>Skill tag (optional)</span>
+          <input
+            type="text"
+            list="skill-tag-list"
+            maxlength="120"
+            [value]="skillName()"
+            (input)="skillName.set($any($event.target).value)"
+            placeholder="React.js, Python, Docker…"
+          />
+          <datalist id="skill-tag-list">
+            @for (skill of session.catalog(); track skill.id) {
+              <option [value]="skill.name"></option>
+            }
+          </datalist>
+        </label>
+        <label class="field">
+          <span>Notes</span>
+          <textarea
+            rows="5"
+            maxlength="8000"
+            [value]="content()"
+            (input)="content.set($any($event.target).value)"
+            placeholder="Write what you learned, open questions, or snippets to revisit…"
+          ></textarea>
+        </label>
+
+        <div class="links-builder">
+          <p class="section-label">Study links</p>
+          <p class="hint">Save docs, articles, videos, or repos you found online.</p>
+          <div class="link-inputs">
+            <input
+              type="text"
+              maxlength="120"
+              [value]="linkTitle()"
+              (input)="linkTitle.set($any($event.target).value)"
+              placeholder="Label (optional, for example React docs)"
+            />
+            <input
+              type="url"
+              maxlength="1000"
+              [value]="linkUrl()"
+              (input)="linkUrl.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); addLink()"
+              placeholder="https://react.dev/learn"
+            />
+            <app-button variant="ghost" (click)="addLink()">
+              <app-icon name="plus" size="sm" />
+              Add link
+            </app-button>
+          </div>
+          @if (linkError(); as message) {
+            <p class="field-error">{{ message }}</p>
+          }
+          @if (links().length > 0) {
+            <ul class="draft-links">
+              @for (link of links(); track $index) {
+                <li>
+                  <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                    <app-icon name="link" size="sm" />
+                    <span>{{ link.title }}</span>
+                  </a>
+                  <app-button
+                    variant="danger"
+                    [icon]="true"
+                    [label]="'Remove ' + link.title"
+                    (click)="removeLink($index)"
+                  >
+                    <app-icon name="x" />
+                  </app-button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+
+      <div class="editor-actions">
+        <app-button variant="ghost" [disabled]="busy()" (click)="cancelEdit()">Cancel</app-button>
+        <app-button variant="primary" [disabled]="!canSave()" (click)="save()">
+          {{ editId() === null ? 'Save note' : 'Update note' }}
+        </app-button>
+      </div>
+    </app-card>
+  }
+
+  <div class="search-bar">
+    <label class="sr-only" for="notes-search">Search notes</label>
+    <input
+      id="notes-search"
+      type="search"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      (keydown.enter)="search()"
+      placeholder="Search notes by title, skill, or link…"
+    />
+    <app-button variant="ghost" (click)="search()">Search</app-button>
+    @if (query().trim()) {
+      <app-button variant="ghost" (click)="clearSearch()">Clear</app-button>
+    }
+  </div>
+
+  @if (notes().length === 0) {
+    <app-card class="empty-card">
+      <h2>No notes yet</h2>
+      <p class="hint">
+        Save key takeaways and useful links as you study so everything stays next to your goals.
+      </p>
+      @if (!editing()) {
+        <app-button variant="primary" (click)="openNew()">
+          <app-icon name="plus" size="sm" />
+          Add your first note
+        </app-button>
+      }
+    </app-card>
+  } @else {
+    <div class="notes-grid">
+      @for (note of notes(); track note.id) {
+        <app-card class="note-card">
+          <div class="note-head">
+            <div>
+              <h2>{{ note.title }}</h2>
+              <p class="note-meta">
+                @if (note.skill_name) {
+                  <span class="skill-tag">{{ note.skill_name }}</span>
+                }
+                <span>Updated {{ whenLabel(note.updated_at) }}</span>
+              </p>
+            </div>
+            <div class="note-actions">
+              <app-button
+                variant="text"
+                [icon]="true"
+                [label]="'Edit ' + note.title"
+                [disabled]="busy()"
+                (click)="openEdit(note)"
+              >
+                <app-icon name="edit" />
+              </app-button>
+              <app-button
+                variant="danger"
+                [icon]="true"
+                [label]="'Delete ' + note.title"
+                [disabled]="busy()"
+                (click)="remove(note)"
+              >
+                <app-icon name="trash" />
+              </app-button>
+            </div>
+          </div>
+
+          @if (note.content) {
+            <p class="note-body">{{ note.content }}</p>
+          }
+
+          @if (note.links.length > 0) {
+            <ul class="note-links">
+              @for (link of note.links; track link.url + $index) {
+                <li>
+                  <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                    <app-icon name="link" size="sm" />
+                    <span>{{ link.title }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </app-card>
+      }
+    </div>
+  }
+}

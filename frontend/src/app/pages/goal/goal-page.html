@@ -77,7 +77,7 @@
             Level
             <select [value]="draft.proficiency" (change)="setHeldLevel($index, $any($event.target).value)">
               @for (level of proficiencies; track level) {
-                <option [value]="level">{{ level }}</option>
+                <option [value]="level">{{ proficiencyLabel(level) }}</option>
               }
             </select>
           </label>
@@ -111,9 +111,29 @@
   <app-card>
     <h2>Add skills to learn</h2>
     <p class="hint">
-      Search for a skill you want to learn. Add it to this goal, or save it for later. Create it if
-      it isn’t listed.
+      Search for a new skill, or deepen one you already use (for example React.js from beginner to
+      expert).
     </p>
+    @if (heldToUpskill().length > 0) {
+      <div class="upskill-strip">
+        <p class="strip-title">Upskill what you already use</p>
+        <ul class="strip-list">
+          @for (draft of heldToUpskill(); track draft.skillId ?? draft.label) {
+            <li>
+              <span>{{ draft.label }} · {{ proficiencyLabel(draft.proficiency) }}</span>
+              <app-button
+                variant="ghost"
+                [disabled]="draftAlreadyTarget(draft)"
+                (click)="upskillDraft(draft, 'expert')"
+              >
+                <app-icon name="arrow-up" size="sm" />
+                {{ draftAlreadyTarget(draft) ? 'Added' : 'Upskill to expert' }}
+              </app-button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
     <app-field
       label="Search skills"
       placeholder="Vue.js, Golang, Kubernetes…"
@@ -177,7 +197,7 @@
               (change)="setRequired('stack', $index, $any($event.target).value)"
             >
               @for (level of proficiencies; track level) {
-                <option [value]="level">{{ level }}</option>
+                <option [value]="level">{{ proficiencyLabel(level) }}</option>
               }
             </select>
           </label>
@@ -210,7 +230,7 @@
               (change)="setRequired('extra', $index, $any($event.target).value)"
             >
               @for (level of proficiencies; track level) {
-                <option [value]="level">{{ level }}</option>
+                <option [value]="level">{{ proficiencyLabel(level) }}</option>
               }
             </select>
           </label>
@@ -262,5 +282,54 @@
   <div id="map">
     <app-goal-table [rows]="goalRows()" (remove)="removeStop($event)" />
   </div>
+
+  @if (upskills().length > 0) {
+    <section class="upskill-panel">
+      <app-card class="upskill-card">
+        <h2>Upskill what you already use</h2>
+        <p class="hint">
+          We checked the levels of your current skills. Pick a higher target level to build an
+          upskill path (for example React.js from beginner to expert).
+        </p>
+        <ul class="upskill-list">
+          @for (item of upskills(); track upskillKey(item)) {
+            <li>
+              <div class="upskill-info">
+                <p class="upskill-name">
+                  {{ item.name }}
+                  <span class="level-chip">{{ proficiencyLabel(item.current_proficiency) }}</span>
+                  @if (item.has_active_goal) {
+                    <span class="active-chip">Upskill goal active</span>
+                  }
+                </p>
+                <p class="reason">{{ item.reason }}</p>
+              </div>
+              <div class="upskill-controls">
+                <label>
+                  Target level
+                  <select
+                    [value]="selectedUpskillTarget(item)"
+                    (change)="setUpskillTarget(item, $any($event.target).value)"
+                  >
+                    @for (level of higherLevels(item.current_proficiency); track level) {
+                      <option [value]="level">{{ proficiencyLabel(level) }}</option>
+                    }
+                  </select>
+                </label>
+                <app-button
+                  variant="primary"
+                  [disabled]="busy()"
+                  (click)="createUpskillGoal(item)"
+                >
+                  <app-icon name="arrow-up" size="sm" />
+                  Create upskill goal
+                </app-button>
+              </div>
+            </li>
+          }
+        </ul>
+      </app-card>
+    </section>
+  }
 }
 }

@@ -1,0 +1,127 @@
+<button
+  type="button"
+  class="fab"
+  [attr.aria-expanded]="open()"
+  aria-controls="career-chat-drawer"
+  (click)="toggle()"
+>
+  <app-icon name="chat" size="sm" />
+  <span>Career chat</span>
+</button>
+
+@if (open()) {
+  <div class="backdrop" (click)="close()" aria-hidden="true"></div>
+}
+
+<aside
+  id="career-chat-drawer"
+  class="drawer"
+  [class.open]="open()"
+  role="dialog"
+  aria-label="Career path chat"
+  [attr.aria-hidden]="!open()"
+>
+  <header class="drawer-head">
+    <div class="drawer-title">
+      <h2>Career chat</h2>
+      @if (agent(); as status) {
+        <p class="drawer-meta">{{ agentSubtitle(status) }}</p>
+      } @else {
+        <p class="drawer-meta">Discuss career paths, roles, and upskilling</p>
+      }
+    </div>
+    <div class="drawer-controls">
+      @if (messages().length > 0) {
+        <app-button variant="ghost" [disabled]="sending()" (click)="clearHistory()">
+          Clear
+        </app-button>
+      }
+      <app-button variant="text" [icon]="true" label="Close career chat" (click)="close()">
+        <app-icon name="x" />
+      </app-button>
+    </div>
+  </header>
+
+  <div class="thread" #thread>
+    @if (loading()) {
+      <div class="loading-box">
+        <app-spinner label="Loading conversation" />
+      </div>
+    } @else {
+      @if (messages().length === 0) {
+        <div class="welcome">
+          <p class="welcome-title">Plan your next career move</p>
+          <p class="welcome-body">
+            Ask about role transitions, whether to deepen a skill you already use, or what to learn
+            next based on your saved goals.
+          </p>
+          <div class="starters">
+            @for (prompt of starters; track prompt) {
+              <button
+                type="button"
+                class="starter"
+                [disabled]="sending()"
+                (click)="useStarter(prompt)"
+              >
+                {{ prompt }}
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <ol class="messages">
+          @for (item of messages(); track item.id) {
+            <li class="bubble" [class.user]="item.role === 'user'" [class.fallback]="item.source === 'fallback'">
+              <p class="bubble-meta">
+                @if (item.role === 'user') {
+                  You
+                } @else if (item.source === 'ai') {
+                  AI mentor ({{ item.model }})
+                } @else {
+                  Fallback guide
+                }
+                @if (item.created_at) {
+                  · {{ whenLabel(item.created_at) }}
+                }
+              </p>
+              <p class="bubble-text">{{ item.content }}</p>
+              @if (item.fallback_reason) {
+                <p class="bubble-reason">{{ item.fallback_reason }}</p>
+              }
+            </li>
+          }
+        </ol>
+      }
+      @if (sending()) {
+        <div class="thinking">
+          <app-spinner label="Thinking" [compact]="true" />
+          <span>Thinking through your career options…</span>
+        </div>
+      }
+    }
+  </div>
+
+  <footer class="composer">
+    @if (error(); as message) {
+      <app-notice tone="danger">{{ message }}</app-notice>
+    }
+    <label class="sr-only" for="career-chat-input">Ask about your career path</label>
+    <textarea
+      id="career-chat-input"
+      rows="2"
+      [value]="draft()"
+      (input)="setDraft($any($event.target).value)"
+      (keydown)="onComposerKeydown($event)"
+      placeholder="Ask about career paths, upskilling React from junior to expert, or role transitions…"
+    ></textarea>
+    <div class="composer-actions">
+      <app-button variant="ghost" [disabled]="!canSend()" (click)="send(true)">
+        Test fallback
+      </app-button>
+      <app-button variant="primary" [disabled]="!canSend()" (click)="send(false)">
+        <app-icon name="send" size="sm" />
+        Send
+      </app-button>
+    </div>
+  </footer>
+</aside>

@@ -6,12 +6,19 @@ export type IconName =
   | 'check'
   | 'arrow-left'
   | 'arrow-right'
+  | 'arrow-up'
   | 'bookmark'
   | 'calendar'
   | 'shift'
   | 'play'
   | 'again'
-  | 'logout';
+  | 'logout'
+  | 'chat'
+  | 'note'
+  | 'link'
+  | 'send'
+  | 'trash'
+  | 'edit';
 
 @Component({
   selector: 'app-icon',

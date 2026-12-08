@@ -10,6 +10,7 @@ export interface MapSkill {
 export interface MapStop {
   key: string;
   name: string;
+  level?: string;
   kind: string;
   reason: string;
   skillId: number | null;

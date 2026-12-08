@@ -1,0 +1,242 @@
+.fab {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-pine-press);
+  border-radius: 999px;
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+  padding: 0.7rem 1.1rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgb(13 148 136 / 0.28);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.fab:hover {
+  background: var(--color-pine-press);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgb(19 78 74 / 0.25);
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(27rem, 100vw);
+  border-left: 1px solid var(--color-line);
+  background: var(--color-card);
+  box-shadow: -12px 0 32px rgb(19 78 74 / 0.14);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.2s ease, visibility 0.2s ease;
+}
+
+.drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-paper);
+  padding: 1rem 1.15rem;
+}
+
+.drawer-title h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.drawer-meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.drawer-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.15rem;
+}
+
+.loading-box {
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+}
+
+.welcome {
+  border: 1px solid var(--color-line);
+  border-radius: 0.85rem;
+  background: var(--color-paper);
+  padding: 1rem;
+}
+
+.welcome-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.welcome-body {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.starters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.starter {
+  border: 1px solid var(--color-line);
+  border-radius: 0.65rem;
+  background: var(--color-card);
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-ink);
+  transition: background 0.14s ease;
+}
+
+.starter:hover:not(:disabled) {
+  background: var(--color-soft);
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bubble {
+  border: 1px solid var(--color-line);
+  border-radius: 0.85rem;
+  background: var(--color-soft);
+  padding: 0.75rem 0.85rem;
+}
+
+.bubble.user {
+  margin-left: 2rem;
+  background: var(--color-paper);
+}
+
+.bubble.fallback {
+  border-color: var(--color-copper);
+  background: #fff7ed;
+}
+
+.bubble-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.bubble-text {
+  margin: 0.35rem 0 0;
+  font-size: 0.925rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.bubble-reason {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-copper);
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-paper);
+  padding: 0.85rem 1.15rem;
+}
+
+.composer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 3.4rem;
+  max-height: 9rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.6rem;
+  background: var(--color-card);
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+}
+
+.composer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  .fab {
+    right: 1rem;
+    bottom: 1rem;
+  }
+}
