@@ -126,3 +126,21 @@ class StoredGapItem(BaseModel):
 
 class StoredGap(BaseModel):
     items: list[StoredGapItem]
+
+
+class UpskillSuggestionRead(BaseModel):
+    skill_id: int | None
+    custom_name: str | None
+    name: str
+    current_proficiency: Proficiency
+    next_proficiency: Proficiency
+    target_proficiency: Proficiency
+    levels_to_expert: int
+    has_active_goal: bool
+    reason: str
+
+
+class UpskillCheckRead(BaseModel):
+    profile_id: int
+    checked_skills: int
+    suggestions: list[UpskillSuggestionRead]

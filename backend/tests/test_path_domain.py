@@ -37,6 +37,8 @@ def _step(
 def test_estimates_follow_the_transfer_class() -> None:
     assert estimate_minutes(PREREQUISITE, None) == 90
     assert estimate_minutes(REFRESH, "intermediate") == 75
+    assert estimate_minutes(REFRESH, "expert", "beginner") == 210
+    assert estimate_minutes(REFRESH, "expert", "advanced") == 90
     assert estimate_minutes("unrelated", "beginner") == 90
     assert estimate_minutes("direct_foundation", "advanced") == 210
 

@@ -83,12 +83,33 @@ class LLMClient:
         return data
 
     def chat_text(self, system_prompt: str, user_prompt: str) -> str:
-        text = self._complete(system_prompt, user_prompt, json_mode=False).strip()
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        return self.chat_messages(messages)
+
+    def chat_messages(self, messages: list[dict[str, str]]) -> str:
+        text = self._complete_messages(messages, json_mode=False).strip()
         if not text:
             raise LLMCallError("Model returned an empty response.")
         return text
 
     def _complete(self, system_prompt: str, user_prompt: str, *, json_mode: bool) -> str:
+        return self._complete_messages(
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            json_mode=json_mode,
+        )
+
+    def _complete_messages(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        json_mode: bool,
+    ) -> str:
         if not self._settings.llm_enabled:
             raise LLMCallError("LLM integration is turned off.")
 
@@ -100,10 +121,7 @@ class LLMClient:
         payload: dict = {
             "model": self._settings.resolved_llm_model,
             "temperature": 0.2,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "messages": messages,
         }
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
@@ -145,7 +163,7 @@ class LLMClient:
 
 
 class AgentService:
-    """Enrich learning paths and coach learners with deterministic fallback."""
+    """Enrich learning paths, coach lessons, and discuss career paths with fallback."""
 
     def __init__(self, llm: LLMClient) -> None:
         self._llm = llm
@@ -179,7 +197,10 @@ class AgentService:
             "You are a practical software engineering mentor for Metamorphosis AI. "
             "Given a developer's current stack, their learning goal, and an ordered list of "
             "required skills, write concrete learning objectives and one hands-on exercise for "
-            "each skill. Bridge from the developer's current stack where helpful. "
+            "each skill. When transfer is 'refresh' and held_proficiency is provided, tailor "
+            "the objectives and exercise specifically to upskilling from held_proficiency to "
+            "required_proficiency (for example, moving from beginner/junior to expert). "
+            "Bridge from the developer's current stack where helpful. "
             "Do NOT add, remove, or reorder skills. "
             "Return ONLY valid JSON matching: "
             '{"steps": [{"name": "<exact skill name>", "objectives": ["...", "..."], '
@@ -196,6 +217,7 @@ class AgentService:
                         "name": draft.name,
                         "transfer": draft.transfer,
                         "reason": draft.reason,
+                        "held_proficiency": draft.held_proficiency,
                         "required_proficiency": draft.required_proficiency or "beginner",
                     }
                     for draft in drafts
@@ -275,6 +297,72 @@ class AgentService:
                 reason=str(exc),
             )
 
+    def career_chat(
+        self,
+        *,
+        display_name: str,
+        weekly_minutes: int,
+        current_skills: list[str],
+        upskill_opportunities: list[str],
+        goals_summary: list[str],
+        history: list[dict[str, str]],
+        message: str,
+        simulate_failure: bool = False,
+    ) -> CoachResult:
+        if simulate_failure:
+            return _fallback_career_chat(
+                weekly_minutes=weekly_minutes,
+                current_skills=current_skills,
+                upskill_opportunities=upskill_opportunities,
+                goals_summary=goals_summary,
+                message=message,
+                reason="Simulated LLM failure: showing deterministic career guidance.",
+            )
+
+        context = json.dumps(
+            {
+                "developer": display_name,
+                "weekly_study_hours": round(weekly_minutes / 60, 1),
+                "current_skills": current_skills,
+                "upskill_opportunities": upskill_opportunities,
+                "saved_goals": goals_summary,
+            }
+        )
+        system_prompt = (
+            "You are a practical software engineering career mentor inside Metamorphosis AI. "
+            "Help the developer weigh career paths, role transitions, and whether to deepen "
+            "existing skills (such as moving from beginner/junior to expert) or add a new stack. "
+            "Ground your advice in the developer context below, keep replies clear and structured "
+            "in 3 to 6 plain sentences, and end with one concrete next step they can take in the "
+            f"app. Developer context: {context}"
+        )
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        for turn in history[-10:]:
+            role = turn.get("role")
+            content = turn.get("content", "").strip()
+            if role in {"user", "assistant"} and content:
+                messages.append({"role": role, "content": content})
+        messages.append({"role": "user", "content": message})
+
+        try:
+            answer = self._llm.chat_messages(messages)
+            return CoachResult(
+                answer=answer,
+                source="ai",
+                model=self._llm.model,
+                fallback_reason="",
+            )
+        except LLMCallError as exc:
+            logger.info("Career chat falling back deterministically: %s", exc)
+            return _fallback_career_chat(
+                weekly_minutes=weekly_minutes,
+                current_skills=current_skills,
+                upskill_opportunities=upskill_opportunities,
+                goals_summary=goals_summary,
+                message=message,
+                reason=str(exc),
+            )
+
 
 def _critic_verify(
     payload: dict,
@@ -330,15 +418,30 @@ def _fallback_enrichment(
     steps: list[StepEnrichment] = []
     for draft in drafts:
         level = draft.required_proficiency or "beginner"
-        objectives = [
-            f"Explain what {draft.name} solves and how it compares to {anchor}.",
-            f"Practice {draft.name} fundamentals to reach a {level} level.",
-            f"Complete the 10-lesson check for {draft.name} without looking at notes.",
-        ]
-        exercise = (
-            f"Build one small runnable example in {draft.name} that mirrors a pattern you already "
-            f"know from {anchor}, then write down what worked differently."
-        )
+        if draft.transfer == "refresh" and draft.held_proficiency:
+            held = draft.held_proficiency
+            objectives = [
+                f"Audit your current {held}-level {draft.name} habits and identify gaps toward "
+                f"{level} proficiency.",
+                f"Practice {level}-level architecture, testing, and performance trade-offs in "
+                f"{draft.name}.",
+                f"Document key {draft.name} patterns and edge cases in your study notes.",
+            ]
+            exercise = (
+                f"Take a small {draft.name} feature you already built at a {held} level and "
+                f"refactor it to {level} standards with automated tests, error boundaries, and "
+                "measured performance improvements."
+            )
+        else:
+            objectives = [
+                f"Explain what {draft.name} solves and how it compares to {anchor}.",
+                f"Practice {draft.name} fundamentals to reach a {level} level.",
+                f"Complete the 10-lesson check for {draft.name} without looking at notes.",
+            ]
+            exercise = (
+                f"Build one small runnable example in {draft.name} that mirrors a pattern you "
+                f"already know from {anchor}, then write down what worked differently."
+            )
         steps.append(StepEnrichment(objectives=objectives, exercise=exercise))
     critic_doc = (
         f"Deterministic fallback active for {len(drafts)} steps: "
@@ -370,6 +473,61 @@ def _fallback_coach(
     )
     return CoachResult(
         answer=answer,
+        source="fallback",
+        model="deterministic",
+        fallback_reason=reason,
+    )
+
+
+def _fallback_career_chat(
+    *,
+    weekly_minutes: int,
+    current_skills: list[str],
+    upskill_opportunities: list[str],
+    goals_summary: list[str],
+    message: str,
+    reason: str,
+) -> CoachResult:
+    hours = round(weekly_minutes / 60, 1)
+    hours_text = f"{int(hours)}" if hours.is_integer() else f"{hours}"
+    parts: list[str] = []
+
+    if current_skills:
+        skills_text = ", ".join(current_skills[:4])
+        parts.append(
+            f"Based on your current stack ({skills_text}) and {hours_text} study hours per week, "
+            "you have two strong career levers: deepening a core skill you already ship with, "
+            "or expanding into a complementary stack."
+        )
+    else:
+        parts.append(
+            f"With {hours_text} study hours per week, start by recording the skills and levels "
+            "you already use on the Goal page so your roadmap builds on your existing strengths."
+        )
+
+    lowered = message.casefold()
+    if upskill_opportunities and (
+        any(word in lowered for word in ("senior", "expert", "junior", "level", "upskill", "deep"))
+        or not goals_summary
+    ):
+        parts.append(f"Top upskilling headroom right now: {upskill_opportunities[0]}.")
+    elif goals_summary:
+        parts.append(f"Active goals on your roadmap: {'; '.join(goals_summary[:2])}.")
+
+    if upskill_opportunities:
+        parts.append(
+            "Next step: pick one upskill target on the Goal page (for example moving a core "
+            "skill toward advanced or expert), schedule it on Path, and capture articles you "
+            "find in Notes."
+        )
+    else:
+        parts.append(
+            "Next step: add a target role or stack on the Goal page, schedule it on Path, "
+            "and save helpful study links in Notes as you go."
+        )
+
+    return CoachResult(
+        answer=" ".join(parts),
         source="fallback",
         model="deterministic",
         fallback_reason=reason,

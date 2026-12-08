@@ -1,6 +1,8 @@
 from app.models.base import Base
+from app.models.chat import CareerMessage
 from app.models.goal import GapAnalysis, Goal, GoalSkill
 from app.models.lesson import SkillLesson, SkillLessonQuestion
+from app.models.note import StudyNote
 from app.models.path import (
     LearningPath,
     LearningStep,
@@ -14,6 +16,7 @@ from app.models.user import User
 
 __all__ = [
     "Base",
+    "CareerMessage",
     "GapAnalysis",
     "Goal",
     "GoalSkill",
@@ -27,5 +30,6 @@ __all__ = [
     "SkillLesson",
     "SkillLessonQuestion",
     "StepPrerequisite",
+    "StudyNote",
     "User",
 ]

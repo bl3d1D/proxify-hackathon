@@ -230,3 +230,37 @@ def test_lesson_coach_ai_and_fallback_and_status(client: TestClient) -> None:
     assert fallback_reply.status_code == 200
     assert fallback_reply.json()["source"] == "fallback"
     assert "Simulated LLM failure" in fallback_reply.json()["fallback_reason"]
+
+
+def test_upskill_path_tailors_level_progression(client: TestClient) -> None:
+    profile_id, headers = _register(client, "react-upskill@example.com")
+    goal = client.post(
+        f"/api/profiles/{profile_id}/goals",
+        headers=headers,
+        json={
+            "title": "Upskill React.js to expert",
+            "kind": "stack",
+            "skills": [{"skill_id": 9, "required_proficiency": "expert"}],
+            "starting_skills": [
+                {"skill_id": 7, "proficiency": "advanced"},
+                {"skill_id": 9, "proficiency": "beginner"},
+            ],
+        },
+    )
+    assert goal.status_code == 201
+    goal_id = goal.json()["id"]
+    gap = client.post(f"/api/goals/{goal_id}/gap-analysis", headers=headers)
+    assert gap.status_code == 201
+    assert [item["name"] for item in gap.json()["refresh"]] == ["React.js"]
+
+    path_res = client.post(
+        f"/api/goals/{goal_id}/learning-paths?simulate_failure=true",
+        headers=headers,
+    )
+    assert path_res.status_code == 201
+    step = path_res.json()["steps"][0]
+    assert step["title"] == "React.js"
+    assert step["estimated_minutes"] == 210
+    assert "beginner" in step["objectives"][0].lower()
+    assert "expert" in step["objectives"][0].lower()
+    assert "refactor" in step["exercise"].lower()

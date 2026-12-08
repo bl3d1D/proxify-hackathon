@@ -150,6 +150,11 @@ Key decisions that shaped Metamorphosis AI, linked to commits with `Decision: D#
 - **Why:** Fulfills core agent capability with zero vendor lock-in while guaranteeing offline reliability and verifiable failure handling.
 
 ### D28. Fix custom-skill removal, local timezone, and add CI/Makefile workflows
-- **When:** day 3, architecture
+- **When:** day 3, architecture | **Commits:** `d1e97ca`
 - **Choice:** Add `DELETE /api/gap-analyses/{id}/custom-skills` and wire remove buttons for custom stops, replace hardcoded `Europe/Tirane` dates with local browser timezone, and add root `Makefile` + GitHub Actions CI enforcing tests, lint, build, and `< 200` worklog lines.
 - **Why:** Closes real UX bugs and ensures repeatable verification on every push.
+
+### D29. Persist career chat and study notes per account, and compute skill-level upskilling in Python
+- **When:** day 3, architecture
+- **Choice:** Add SQLite tables (`career_messages`, `study_notes`) via migration `0009` with account-scoped APIs, validated `http/https` note links, multi-turn `AgentService.career_chat` with deterministic fallback, and a Python `upskill-check` endpoint plus level-jump duration scaling for upskilling held skills (such as React beginner to expert).
+- **Why:** Keeps all career-context assembly, link safety, and proficiency-gap logic in Python while giving learners a persistent career mentor, study library, and clear upskilling paths.

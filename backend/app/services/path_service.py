@@ -102,6 +102,7 @@ class PathService:
                     reason=rewrite_reason(item.reason),
                     required_proficiency=item.required_proficiency,
                     included=item.included,
+                    held_proficiency=item.held_proficiency,
                 )
                 for item in stored.items
             ]
@@ -118,7 +119,10 @@ class PathService:
         except PathOrderError as exc:
             raise PathOrderInvalid(exc.name) from exc
 
-        minutes = [estimate_minutes(draft.transfer, draft.required_proficiency) for draft in drafts]
+        minutes = [
+            estimate_minutes(draft.transfer, draft.required_proficiency, draft.held_proficiency)
+            for draft in drafts
+        ]
         anchor = datetime.now(UTC).date()
         dates = pack(minutes, profile.weekly_minutes, anchor)
         now = datetime.now(UTC)

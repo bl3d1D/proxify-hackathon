@@ -10,6 +10,7 @@ from app.domain.gap import (
     GoalTarget,
     HeldSkill,
     analyze,
+    check_upskill_opportunities,
     rewrite_reason,
 )
 from app.domain.skill_graph import SkillCatalog
@@ -129,3 +130,21 @@ def test_saved_card_sentences_drop_parent_and_profile() -> None:
         rewrite_reason("You already know Python. Django is the next thing to learn.")
         == "You already know Python. Learn Django next."
     )
+
+
+def test_upskill_opportunities_flags_non_expert_skills() -> None:
+    held = (
+        HeldSkill(skill_id=9, custom_name=None, proficiency="beginner"),
+        HeldSkill(skill_id=7, custom_name=None, proficiency="expert"),
+        HeldSkill(skill_id=75, custom_name=None, proficiency="advanced"),
+    )
+    active = (GoalTarget(skill_id=9, custom_name=None, required_proficiency="expert"),)
+    results = check_upskill_opportunities(CATALOG, held, active)
+    assert [item.name for item in results] == ["React.js", "Python"]
+    assert results[0].current_proficiency == "beginner"
+    assert results[0].next_proficiency == "intermediate"
+    assert results[0].levels_to_expert == 3
+    assert results[0].has_active_goal is True
+    assert results[1].current_proficiency == "advanced"
+    assert results[1].next_proficiency == "expert"
+    assert results[1].has_active_goal is False

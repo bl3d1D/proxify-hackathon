@@ -30,6 +30,7 @@ from app.domain.gap import (
     GoalTarget,
     HeldSkill,
     analyze,
+    check_upskill_opportunities,
     rewrite_reason,
 )
 from app.domain.skill_graph import SkillCatalog
@@ -49,6 +50,8 @@ from app.schemas.goal import (
     StartingSkillWrite,
     StoredGap,
     StoredGapItem,
+    UpskillCheckRead,
+    UpskillSuggestionRead,
 )
 from app.schemas.profile import Proficiency
 
@@ -148,6 +151,63 @@ class GapService:
                 self._session.flush()
                 return self._present(analysis, goal, profile)
         raise GapSkillNotListed()
+
+    def upskill_check(self, profile_id: int, user_id: int) -> UpskillCheckRead:
+        profile = self._owned_profile(profile_id, user_id)
+        goals = self._goals.list_for_profile(profile_id)
+        held: list[HeldSkill] = [
+            HeldSkill(
+                skill_id=row.skill_id,
+                custom_name=row.custom_name,
+                proficiency=row.proficiency,
+            )
+            for row in profile.skills
+        ]
+        targets: list[GoalTarget] = []
+        for goal in goals:
+            for row in goal.skills:
+                if row.role == "start":
+                    held.append(
+                        HeldSkill(
+                            skill_id=row.skill_id,
+                            custom_name=row.custom_name,
+                            proficiency=row.required_proficiency,
+                        )
+                    )
+                else:
+                    targets.append(
+                        GoalTarget(
+                            skill_id=row.skill_id,
+                            custom_name=row.custom_name,
+                            required_proficiency=row.required_proficiency,
+                        )
+                    )
+        unique_keys = {
+            ("catalog", item.skill_id)
+            if item.skill_id is not None
+            else ("custom", (item.custom_name or "").strip().casefold())
+            for item in held
+            if item.skill_id is not None or (item.custom_name or "").strip()
+        }
+        suggestions = check_upskill_opportunities(self._catalog, tuple(held), tuple(targets))
+        return UpskillCheckRead(
+            profile_id=profile.id,
+            checked_skills=len(unique_keys),
+            suggestions=[
+                UpskillSuggestionRead(
+                    skill_id=item.skill_id,
+                    custom_name=item.custom_name,
+                    name=item.name,
+                    current_proficiency=Proficiency(item.current_proficiency),
+                    next_proficiency=Proficiency(item.next_proficiency),
+                    target_proficiency=Proficiency(item.target_proficiency),
+                    levels_to_expert=item.levels_to_expert,
+                    has_active_goal=item.has_active_goal,
+                    reason=item.reason,
+                )
+                for item in suggestions
+            ],
+        )
 
     def _owned_profile(self, profile_id: int, user_id: int) -> Profile:
         profile = self._profiles.get(profile_id)

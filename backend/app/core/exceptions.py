@@ -138,5 +138,10 @@ class LessonInvalid(AppError):
         super().__init__(detail)
 
 
+class NoteNotFound(AppError):
+    status_code = 404
+    detail = "Note not found."
+
+
 class CatalogError(Exception):
     """The copied skill file is not a usable tree. Startup stops."""
