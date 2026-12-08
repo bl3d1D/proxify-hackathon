@@ -18,6 +18,7 @@ def client(tmp_path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
     database_path = tmp_path / "test.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
+    monkeypatch.setenv("LLM_ENABLED", "false")
     get_settings.cache_clear()
     app = create_app()
     with TestClient(app) as http:

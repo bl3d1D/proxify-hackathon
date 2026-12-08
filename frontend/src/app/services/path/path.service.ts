@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import {
+  AgentStatus,
+  CoachRequest,
+  CoachResponse,
   LessonResult,
   LearningPath,
   LearningStep,
@@ -17,12 +20,21 @@ export class PathService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
 
+  agentStatus(): Observable<AgentStatus> {
+    return this.http.get<AgentStatus>('/api/agent/status');
+  }
+
   latest(goalId: number): Observable<LearningPath> {
     return this.http.get<LearningPath>(`/api/goals/${goalId}/learning-path`, this.options());
   }
 
-  create(goalId: number): Observable<LearningPath> {
-    return this.http.post<LearningPath>(`/api/goals/${goalId}/learning-paths`, {}, this.options());
+  create(goalId: number, simulateFailure = false): Observable<LearningPath> {
+    const query = simulateFailure ? '?simulate_failure=true' : '';
+    return this.http.post<LearningPath>(
+      `/api/goals/${goalId}/learning-paths${query}`,
+      {},
+      this.options(),
+    );
   }
 
   start(stepId: number): Observable<LearningStep> {
@@ -37,6 +49,14 @@ export class PathService {
     return this.http.post<LessonResult>(
       `/api/learning-steps/${stepId}/lessons/${lesson}`,
       { choices },
+      this.options(),
+    );
+  }
+
+  coach(stepId: number, body: CoachRequest): Observable<CoachResponse> {
+    return this.http.post<CoachResponse>(
+      `/api/learning-steps/${stepId}/coach`,
+      body,
       this.options(),
     );
   }

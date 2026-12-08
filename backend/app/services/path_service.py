@@ -1,7 +1,8 @@
-"""Build and update a deterministic path for one goal.
+"""Build and update a learning path for one goal.
 
 The steps come from that goal's latest gap. A later goal does not change an
-earlier path. This slice does not call a model.
+earlier path. When an agent is configured, steps are enriched with objectives
+and exercises and fall back deterministically if the model is unavailable.
 """
 
 import json
@@ -43,6 +44,8 @@ from app.repositories.path_repository import PathRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.schemas.goal import StoredGap
 from app.schemas.path import (
+    CoachRequest,
+    CoachResponse,
     EventRead,
     LessonAnswers,
     LessonRead,
@@ -54,6 +57,7 @@ from app.schemas.path import (
     Reschedule,
     StepRead,
 )
+from app.services.agent_service import AgentService
 
 NOT_STARTED = "not_started"
 IN_PROGRESS = "in_progress"
@@ -61,16 +65,28 @@ COMPLETED = "completed"
 
 
 class PathService:
-    def __init__(self, session: Session, catalog: SkillCatalog) -> None:
+    def __init__(
+        self,
+        session: Session,
+        catalog: SkillCatalog,
+        agent: AgentService | None = None,
+    ) -> None:
         self._session = session
         self._catalog = catalog
+        self._agent = agent
         self._goals = GoalRepository(session)
         self._profiles = ProfileRepository(session)
         self._paths = PathRepository(session)
         self._lessons = LessonRepository(session)
 
-    def create(self, goal_id: int, user_id: int) -> PathRead:
-        _goal, profile = self._owned_goal(goal_id, user_id)
+    def create(
+        self,
+        goal_id: int,
+        user_id: int,
+        *,
+        simulate_failure: bool = False,
+    ) -> PathRead:
+        goal, profile = self._owned_goal(goal_id, user_id)
         analysis = self._goals.latest_analysis(goal_id)
         if analysis is None:
             raise GapAnalysisNotFound()
@@ -106,6 +122,27 @@ class PathService:
         anchor = datetime.now(UTC).date()
         dates = pack(minutes, profile.weekly_minutes, anchor)
         now = datetime.now(UTC)
+        starting_names = self._starting_names(goal, profile)
+        if self._agent is not None:
+            enrichment = self._agent.enrich_path(
+                goal_title=goal.title,
+                goal_kind=goal.kind,
+                goal_description=goal.description,
+                starting_skills=starting_names,
+                drafts=drafts,
+                parents=parents,
+                simulate_failure=simulate_failure,
+            )
+            ai_status = enrichment.ai_status
+            fallback_reason = enrichment.fallback_reason
+            critic_document = enrichment.critic_document
+            step_enrichments = enrichment.steps
+        else:
+            ai_status = "not_requested"
+            fallback_reason = ""
+            critic_document = ""
+            step_enrichments = None
+
         path = LearningPath(
             goal_id=goal_id,
             analysis_id=analysis.id,
@@ -113,9 +150,9 @@ class PathService:
             total_estimated_minutes=sum(minutes),
             weekly_minutes=profile.weekly_minutes,
             anchor_date=anchor,
-            ai_status="not_requested",
-            fallback_reason="",
-            critic_document="",
+            ai_status=ai_status,
+            fallback_reason=fallback_reason,
+            critic_document=critic_document,
             created_at=now,
         )
         steps = [
@@ -124,10 +161,16 @@ class PathService:
                 custom_name=draft.custom_name if draft.skill_id is None else None,
                 title=draft.name,
                 description=rewrite_reason(draft.reason),
-                objectives="",
+                objectives=(
+                    json.dumps(step_enrichments[index].objectives)
+                    if step_enrichments is not None
+                    else ""
+                ),
                 estimated_minutes=amount,
                 priority=index + 1,
-                exercise="",
+                exercise=(
+                    step_enrichments[index].exercise if step_enrichments is not None else ""
+                ),
                 completion_criteria=(
                     f"Mark this done when you can use {draft.name} for the work this goal asks for."
                 ),
@@ -421,6 +464,56 @@ class PathService:
             )
         )
 
+    def coach(self, step_id: int, user_id: int, body: CoachRequest) -> CoachResponse:
+        step = self._owned_step(step_id, user_id)
+        goal, profile = self._owned_goal(step.path.goal_id, user_id)
+        lesson_title: str | None = None
+        if body.lesson_number is not None:
+            lessons = self._built(step)
+            if 1 <= body.lesson_number <= len(lessons):
+                lesson_title = lessons[body.lesson_number - 1].title
+        objectives = _parse_objectives(step.objectives)
+        if self._agent is None:
+            return CoachResponse(
+                answer=f"Focus on {step.title}: {rewrite_reason(step.reason)}",
+                source="fallback",
+                model="deterministic",
+                fallback_reason="Agent service is not configured.",
+            )
+        reply = self._agent.coach(
+            skill_name=step.title,
+            starting_skills=self._starting_names(goal, profile),
+            goal_title=goal.title,
+            step_reason=rewrite_reason(step.reason),
+            objectives=objectives,
+            exercise=step.exercise,
+            lesson_title=lesson_title,
+            question=body.question.strip(),
+            simulate_failure=body.simulate_failure,
+        )
+        return CoachResponse(
+            answer=reply.answer,
+            source=reply.source,
+            model=reply.model,
+            fallback_reason=reply.fallback_reason,
+        )
+
+    def _starting_names(self, goal: Goal, profile: Profile) -> list[str]:
+        starts = [row for row in goal.skills if row.role == "start"]
+        if starts:
+            return [
+                self._catalog.require(row.skill_id).name
+                if row.skill_id is not None
+                else (row.custom_name or "")
+                for row in starts
+            ]
+        return [
+            self._catalog.require(row.skill_id).name
+            if row.skill_id is not None
+            else (row.custom_name or "")
+            for row in profile.skills
+        ]
+
     def _read(self, path: LearningPath) -> PathRead:
         by_step = _edges_by_step(self._paths.edges(path.id))
         steps = sorted(path.steps, key=lambda step: step.position)
@@ -433,6 +526,8 @@ class PathService:
             weekly_minutes=path.weekly_minutes,
             anchor_date=path.anchor_date,
             ai_status=path.ai_status,
+            fallback_reason=path.fallback_reason,
+            critic_document=path.critic_document,
             steps=[self._step_read(step, by_step.get(step.id, [])) for step in steps],
         )
 
@@ -444,6 +539,8 @@ class PathService:
             custom_name=step.custom_name,
             title=step.title,
             description=step.description,
+            objectives=_parse_objectives(step.objectives),
+            exercise=step.exercise,
             estimated_minutes=step.estimated_minutes,
             position=step.position,
             transfer=step.transfer,
@@ -453,6 +550,18 @@ class PathService:
             completed_at=step.completed_at,
             prerequisite_step_ids=prerequisite_ids,
         )
+
+
+def _parse_objectives(raw: str) -> list[str]:
+    if not raw.strip():
+        return []
+    try:
+        data = json.loads(raw)
+        if isinstance(data, list):
+            return [str(item) for item in data if str(item).strip()]
+    except json.JSONDecodeError:
+        pass
+    return [line.strip() for line in raw.splitlines() if line.strip()]
 
 
 def _next(steps: list[LearningStep]) -> LearningStep | None:

@@ -1,14 +1,17 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_catalog
+from app.api.deps import get_agent, get_catalog
 from app.api.routes.auth import get_current_user
 from app.core.database import get_session
 from app.domain.skill_graph import SkillCatalog
 from app.models.user import User
 from app.schemas.path import (
+    AgentStatusRead,
+    CoachRequest,
+    CoachResponse,
     LessonAnswers,
     LessonResult,
     LessonsRead,
@@ -17,25 +20,37 @@ from app.schemas.path import (
     Reschedule,
     StepRead,
 )
+from app.services.agent_service import AgentService
 from app.services.path_service import PathService
 
 router = APIRouter(prefix="/api", tags=["paths"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
 CatalogDep = Annotated[SkillCatalog, Depends(get_catalog)]
+AgentDep = Annotated[AgentService, Depends(get_agent)]
 UserDep = Annotated[User, Depends(get_current_user)]
 
 
-def get_path_service(session: SessionDep, catalog: CatalogDep) -> PathService:
-    return PathService(session, catalog)
+def get_path_service(session: SessionDep, catalog: CatalogDep, agent: AgentDep) -> PathService:
+    return PathService(session, catalog, agent)
 
 
 ServiceDep = Annotated[PathService, Depends(get_path_service)]
 
 
+@router.get("/agent/status", response_model=AgentStatusRead)
+def agent_status(agent: AgentDep) -> AgentStatusRead:
+    return AgentStatusRead.model_validate(agent.status())
+
+
 @router.post("/goals/{goal_id}/learning-paths", response_model=PathRead, status_code=201)
-def create_learning_path(goal_id: int, service: ServiceDep, user: UserDep) -> PathRead:
-    return service.create(goal_id, user.id)
+def create_learning_path(
+    goal_id: int,
+    service: ServiceDep,
+    user: UserDep,
+    simulate_failure: bool = Query(default=False),
+) -> PathRead:
+    return service.create(goal_id, user.id, simulate_failure=simulate_failure)
 
 
 @router.get("/goals/{goal_id}/learning-path", response_model=PathRead)
@@ -67,6 +82,16 @@ def answer_lesson(
     user: UserDep,
 ) -> LessonResult:
     return service.answer(step_id, lesson_number, user.id, body)
+
+
+@router.post("/learning-steps/{step_id}/coach", response_model=CoachResponse)
+def coach_step(
+    step_id: int,
+    body: CoachRequest,
+    service: ServiceDep,
+    user: UserDep,
+) -> CoachResponse:
+    return service.coach(step_id, user.id, body)
 
 
 @router.post("/learning-steps/{step_id}/complete", response_model=StepRead)

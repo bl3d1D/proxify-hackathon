@@ -75,5 +75,46 @@
         </app-button>
       }
     </article>
+
+    <section class="coach">
+      <h3>Ask the coach</h3>
+      <p class="hint">
+        Ask how {{ course.skill }} connects to the stack you already know. If the model is
+        unavailable, you still get a local study hint.
+      </p>
+      <div class="coach-form">
+        <label class="sr-only" for="coach-question">Your question</label>
+        <input
+          id="coach-question"
+          type="text"
+          [value]="question()"
+          (input)="setQuestion($any($event.target).value)"
+          (keydown.enter)="askCoach()"
+          placeholder="Example: How does this compare to what I already use?"
+        />
+        <div class="coach-actions">
+          <app-button variant="primary" [disabled]="!canAsk()" (click)="askCoach()">
+            Ask coach
+          </app-button>
+          <app-button variant="ghost" [disabled]="!canAsk()" (click)="askCoach(true)">
+            Test fallback
+          </app-button>
+        </div>
+      </div>
+      @if (coachError(); as message) {
+        <app-notice tone="danger">{{ message }}</app-notice>
+      }
+      @if (coachReply(); as reply) {
+        <div class="coach-reply" [class.fallback]="reply.source === 'fallback'">
+          <p class="coach-meta">
+            {{ reply.source === 'ai' ? 'AI coach (' + reply.model + ')' : 'Fallback guide' }}
+          </p>
+          <p>{{ reply.answer }}</p>
+          @if (reply.fallback_reason) {
+            <p class="coach-reason">{{ reply.fallback_reason }}</p>
+          }
+        </div>
+      }
+    </section>
   }
 }

@@ -5,6 +5,8 @@ export interface LearningStep {
   custom_name: string | null;
   title: string;
   description: string;
+  objectives: string[];
+  exercise: string;
   estimated_minutes: number;
   position: number;
   transfer: string;
@@ -24,7 +26,28 @@ export interface LearningPath {
   weekly_minutes: number;
   anchor_date: string;
   ai_status: string;
+  fallback_reason: string;
+  critic_document: string;
   steps: LearningStep[];
+}
+
+export interface CoachRequest {
+  question: string;
+  lesson_number?: number | null;
+  simulate_failure?: boolean;
+}
+
+export interface CoachResponse {
+  answer: string;
+  source: 'ai' | 'fallback';
+  model: string;
+  fallback_reason: string;
+}
+
+export interface AgentStatus {
+  enabled: boolean;
+  provider_mode: string;
+  model: string;
 }
 
 export interface ProgressEvent {

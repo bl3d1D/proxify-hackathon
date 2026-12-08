@@ -18,4 +18,4 @@ Record a real decision in `.worklog/README.md` in the same commit that carries i
 
 From `backend/`, with the virtualenv active: `pytest` and `ruff check app tests`.
 
-The profile API must pass with no LLM key. There is no LLM client in this slice.
+The API and test suite must pass with no LLM key. When no key is set, the agent defaults to a local open-source Ollama endpoint and falls back deterministically if unavailable.

@@ -1,0 +1,232 @@
+"""Tests for the LLM agent, catalog critic verification, and deterministic fallback."""
+
+import json
+
+import httpx
+from fastapi.testclient import TestClient
+
+from app.core.config import Settings
+from app.services.agent_service import AgentService, LLMClient
+
+
+def _register(client: TestClient, email: str = "agent@example.com") -> tuple[int, dict[str, str]]:
+    res = client.post(
+        "/api/auth/register",
+        json={"email": email, "password": "password123", "display_name": "Agent Tester"},
+    )
+    assert res.status_code == 201
+    data = res.json()
+    return data["profile"]["id"], {"Authorization": f"Bearer {data['access_token']}"}
+
+
+def _create_goal_and_gap(client: TestClient, profile_id: int, headers: dict[str, str]) -> int:
+    goal = client.post(
+        f"/api/profiles/{profile_id}/goals",
+        headers=headers,
+        json={
+            "title": "Learn FastAPI",
+            "kind": "stack",
+            "description": "Build a Python backend from a JavaScript background",
+            "skills": [{"skill_id": 430, "required_proficiency": "beginner"}],
+            "starting_skills": [{"skill_id": 7, "proficiency": "advanced"}],
+        },
+    )
+    assert goal.status_code == 201
+    goal_id = goal.json()["id"]
+    gap = client.post(f"/api/goals/{goal_id}/gap-analysis", headers=headers)
+    assert gap.status_code == 201
+    return goal_id
+
+
+def test_settings_default_to_local_open_source_and_allow_custom_env() -> None:
+    local = Settings(llm_enabled=True, llm_api_key="", llm_base_url="", llm_model="")
+    assert local.llm_provider_mode == "local_open_source"
+    assert local.resolved_llm_base_url == "http://127.0.0.1:11434/v1"
+    assert local.resolved_llm_model == "qwen2.5:7b"
+
+    custom = Settings(
+        llm_enabled=True,
+        llm_api_key="test-key",
+        llm_base_url="https://api.groq.com/openai/v1/",
+        llm_model="llama-3.3-70b-versatile",
+    )
+    assert custom.llm_provider_mode == "custom_api"
+    assert custom.resolved_llm_base_url == "https://api.groq.com/openai/v1"
+    assert custom.resolved_llm_model == "llama-3.3-70b-versatile"
+
+
+def test_agent_enriches_path_and_critic_verifies(client: TestClient) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/chat/completions")
+        body = {
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "steps": [
+                                    {
+                                        "name": "Python",
+                                        "objectives": [
+                                            "Map JavaScript async/await to Python functions",
+                                            "Use type hints and virtualenvs",
+                                        ],
+                                        "exercise": "Write a typed CLI parser in Python.",
+                                    },
+                                    {
+                                        "name": "FastAPI",
+                                        "objectives": [
+                                            "Define Pydantic request models",
+                                            "Build a CRUD router with dependency injection",
+                                        ],
+                                        "exercise": "Create a two-route FastAPI service.",
+                                    },
+                                ]
+                            }
+                        )
+                    }
+                }
+            ]
+        }
+        return httpx.Response(200, json=body)
+
+    settings = Settings(llm_enabled=True, llm_api_key="", llm_model="qwen2.5:7b")
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    client.app.state.agent = AgentService(LLMClient(settings, http_client=http))
+
+    profile_id, headers = _register(client, "ai-ok@example.com")
+    goal_id = _create_goal_and_gap(client, profile_id, headers)
+
+    res = client.post(f"/api/goals/{goal_id}/learning-paths", headers=headers)
+    assert res.status_code == 201
+    path = res.json()
+    assert path["ai_status"] == "ready"
+    assert path["fallback_reason"] == ""
+    assert "Critic verified 2 steps" in path["critic_document"]
+    assert path["steps"][0]["title"] == "Python"
+    assert "type hints" in path["steps"][0]["objectives"][1].lower()
+    assert "FastAPI service" in path["steps"][1]["exercise"]
+
+
+def test_critic_rejects_hallucinated_skill_and_falls_back(client: TestClient) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        body = {
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "steps": [
+                                    {
+                                        "name": "Ruby",
+                                        "objectives": ["Learn Ruby"],
+                                        "exercise": "Print hello",
+                                    },
+                                    {
+                                        "name": "FastAPI",
+                                        "objectives": ["Learn FastAPI"],
+                                        "exercise": "Build API",
+                                    },
+                                ]
+                            }
+                        )
+                    }
+                }
+            ]
+        }
+        return httpx.Response(200, json=body)
+
+    settings = Settings(llm_enabled=True, llm_api_key="")
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    client.app.state.agent = AgentService(LLMClient(settings, http_client=http))
+
+    profile_id, headers = _register(client, "critic-fail@example.com")
+    goal_id = _create_goal_and_gap(client, profile_id, headers)
+
+    res = client.post(f"/api/goals/{goal_id}/learning-paths", headers=headers)
+    assert res.status_code == 201
+    path = res.json()
+    assert path["ai_status"] == "fallback"
+    assert "Critic rejected output" in path["fallback_reason"]
+    assert len(path["steps"][0]["objectives"]) >= 2
+    assert path["steps"][0]["exercise"] != ""
+
+
+def test_llm_http_failure_and_simulated_failure_fall_back_cleanly(client: TestClient) -> None:
+    def failing_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": "unavailable"})
+
+    settings = Settings(llm_enabled=True, llm_api_key="test-key")
+    http = httpx.Client(transport=httpx.MockTransport(failing_handler))
+    client.app.state.agent = AgentService(LLMClient(settings, http_client=http))
+
+    profile_id, headers = _register(client, "fallback@example.com")
+    goal_id = _create_goal_and_gap(client, profile_id, headers)
+
+    res = client.post(f"/api/goals/{goal_id}/learning-paths", headers=headers)
+    assert res.status_code == 201
+    path = res.json()
+    assert path["ai_status"] == "fallback"
+    assert "HTTP 503" in path["fallback_reason"]
+
+    sim = client.post(
+        f"/api/goals/{goal_id}/learning-paths?simulate_failure=true",
+        headers=headers,
+    )
+    assert sim.status_code == 201
+    assert sim.json()["ai_status"] == "fallback"
+    assert "Simulated LLM failure" in sim.json()["fallback_reason"]
+
+
+def test_lesson_coach_ai_and_fallback_and_status(client: TestClient) -> None:
+    def coach_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": (
+                                "In Python, use def and type hints just like TypeScript functions. "
+                                "Try writing a small helper that validates a dict."
+                            )
+                        }
+                    }
+                ]
+            },
+        )
+
+    settings = Settings(llm_enabled=True, llm_api_key="secret-should-not-leak", llm_model="gpt-4o")
+    http = httpx.Client(transport=httpx.MockTransport(coach_handler))
+    client.app.state.agent = AgentService(LLMClient(settings, http_client=http))
+
+    status_res = client.get("/api/agent/status")
+    assert status_res.status_code == 200
+    assert status_res.json() == {"enabled": True, "provider_mode": "custom_api", "model": "gpt-4o"}
+    assert "secret-should-not-leak" not in status_res.text
+
+    profile_id, headers = _register(client, "coach@example.com")
+    goal_id = _create_goal_and_gap(client, profile_id, headers)
+    path = client.post(
+        f"/api/goals/{goal_id}/learning-paths?simulate_failure=true",
+        headers=headers,
+    ).json()
+    step_id = path["steps"][0]["id"]
+
+    reply = client.post(
+        f"/api/learning-steps/{step_id}/coach",
+        headers=headers,
+        json={"question": "How do Python functions compare to JavaScript?", "lesson_number": 1},
+    )
+    assert reply.status_code == 200
+    assert reply.json()["source"] == "ai"
+    assert "TypeScript" in reply.json()["answer"]
+
+    fallback_reply = client.post(
+        f"/api/learning-steps/{step_id}/coach",
+        headers=headers,
+        json={"question": "What should I try first?", "simulate_failure": True},
+    )
+    assert fallback_reply.status_code == 200
+    assert fallback_reply.json()["source"] == "fallback"
+    assert "Simulated LLM failure" in fallback_reply.json()["fallback_reason"]

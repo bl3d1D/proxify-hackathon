@@ -66,7 +66,7 @@ def test_django_schedule_puts_python_first(client: TestClient) -> None:
     created = client.post(f"/api/goals/{goal['id']}/learning-paths", headers=headers)
     assert created.status_code == 201
     path = created.json()
-    assert path["ai_status"] == "not_requested"
+    assert path["ai_status"] == "fallback"
     assert path["weekly_minutes"] == 300
     assert [step["title"] for step in path["steps"]] == ["Python", "Django"]
     python, django = path["steps"]

@@ -7,7 +7,7 @@ import { Button } from '../../components/button/button';
 import { Icon } from '../../components/icon/icon';
 import { Spinner } from '../../components/spinner/spinner';
 import { Notice } from '../../components/notice/notice';
-import { Lesson, Lessons } from '../../services/path/path.models';
+import { CoachResponse, Lesson, Lessons } from '../../services/path/path.models';
 import { PathService } from '../../services/path/path.service';
 
 @Component({
@@ -28,11 +28,19 @@ export class LessonPage {
   protected readonly notice = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly question = signal('');
+  protected readonly coachBusy = signal(false);
+  protected readonly coachReply = signal<CoachResponse | null>(null);
+  protected readonly coachError = signal<string | null>(null);
 
   protected readonly lesson = computed(() => {
     const course = this.course();
     return course?.lessons.find((item) => item.number === this.current()) ?? null;
   });
+
+  protected readonly canAsk = computed(
+    () => !this.coachBusy() && this.question().trim().length >= 2 && this.course() !== null,
+  );
 
   protected readonly canCheck = computed(() => {
     const lesson = this.lesson();
@@ -120,6 +128,35 @@ export class LessonPage {
       this.error.set(this.detail(error, 'We couldn’t save those answers. Try again.'));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected setQuestion(value: string): void {
+    this.question.set(value);
+    this.coachError.set(null);
+  }
+
+  protected async askCoach(simulateFailure = false): Promise<void> {
+    const course = this.course();
+    const prompt = this.question().trim();
+    if (!course || prompt.length < 2 || this.coachBusy()) {
+      return;
+    }
+    this.coachBusy.set(true);
+    this.coachError.set(null);
+    try {
+      const reply = await firstValueFrom(
+        this.paths.coach(course.step_id, {
+          question: prompt,
+          lesson_number: this.current(),
+          simulate_failure: simulateFailure,
+        }),
+      );
+      this.coachReply.set(reply);
+    } catch (error) {
+      this.coachError.set(this.detail(error, 'We couldn’t reach the coach right now. Try again.'));
+    } finally {
+      this.coachBusy.set(false);
     }
   }
 

@@ -4,9 +4,13 @@
   <header class="intro">
     <h1>Path</h1>
     <p>
-      Each goal gets a weekly schedule from the hours in Settings. Start opens 10 lessons, from
-      the basics through a beginner level. A skill that another skill needs comes first.
+      Each goal gets a weekly schedule from the hours in Settings. The agent tailors objectives and
+      a practice exercise for each skill, and falls back deterministically if the model is
+      unavailable.
     </p>
+    @if (agent(); as status) {
+      <p class="agent-meta">{{ agentSummary(status) }}</p>
+    }
   </header>
 
   @if (error(); as message) {
@@ -19,9 +23,22 @@
     <div class="entries">
       @for (card of cards(); track card.goal.id) {
         <app-card>
-          <h2>{{ card.goal.title }}</h2>
+          <div class="card-head">
+            <h2>{{ card.goal.title }}</h2>
+            @if (card.path; as path) {
+              <span class="badge" [class.fallback]="path.ai_status === 'fallback'">
+                {{ aiLabel(path.ai_status) }}
+              </span>
+            }
+          </div>
           @if (card.path; as path) {
             <p class="hint">{{ hoursLabel(path.weekly_minutes) }} each week.</p>
+            @if (path.critic_document) {
+              <p class="critic">{{ path.critic_document }}</p>
+            }
+            @if (path.fallback_reason) {
+              <p class="fallback-note">{{ path.fallback_reason }}</p>
+            }
             <ol class="steps">
               @for (step of path.steps; track step.id) {
                 <li [class.done]="step.status === 'completed'">
@@ -31,7 +48,17 @@
                     {{ statusLabel(step.status) }}
                   </p>
                   <p class="reason">{{ step.reason }}</p>
-                  @if (step.status === 'completed' || step.id === nextId(path)) {
+                  @if (step.objectives.length > 0) {
+                    <ul class="objectives">
+                      @for (objective of step.objectives; track $index) {
+                        <li>{{ objective }}</li>
+                      }
+                    </ul>
+                  }
+                  @if (step.exercise) {
+                    <p class="exercise"><strong>Practice:</strong> {{ step.exercise }}</p>
+                  }
+                  @if (canOpen(path, step)) {
                     <div class="actions">
                       <app-button
                         [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
@@ -55,14 +82,36 @@
                 </li>
               }
             </ol>
+            <div class="card-actions">
+              <app-button variant="ghost" [disabled]="busy()" (click)="schedule(card.goal.id)">
+                <app-icon name="again" size="sm" />
+                Regenerate
+              </app-button>
+              <app-button
+                variant="ghost"
+                [disabled]="busy()"
+                (click)="schedule(card.goal.id, true)"
+              >
+                Test fallback
+              </app-button>
+            </div>
           } @else {
             <p class="hint">
               This goal isn’t scheduled yet. Scheduling uses your weekly hours from Settings.
             </p>
-            <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
-              <app-icon name="calendar" size="sm" />
-              Schedule goal
-            </app-button>
+            <div class="card-actions">
+              <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
+                <app-icon name="calendar" size="sm" />
+                Schedule goal
+              </app-button>
+              <app-button
+                variant="ghost"
+                [disabled]="busy()"
+                (click)="schedule(card.goal.id, true)"
+              >
+                Test fallback
+              </app-button>
+            </div>
           }
         </app-card>
       }

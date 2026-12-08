@@ -61,4 +61,22 @@ describe('PathService', () => {
     });
     moved.flush({ id: 3, steps: [] });
   });
+
+  it('requests agent status, simulated fallback, and lesson coaching', () => {
+    service.agentStatus().subscribe();
+    const status = http.expectOne('/api/agent/status');
+    expect(status.request.method).toBe('GET');
+    status.flush({ enabled: true, provider_mode: 'local_open_source', model: 'qwen2.5:7b' });
+
+    service.create(4, true).subscribe();
+    const sim = http.expectOne('/api/goals/4/learning-paths?simulate_failure=true');
+    expect(sim.request.method).toBe('POST');
+    sim.flush({ id: 2, ai_status: 'fallback', steps: [] });
+
+    service.coach(9, { question: 'How do decorators work?', lesson_number: 1 }).subscribe();
+    const coach = http.expectOne('/api/learning-steps/9/coach');
+    expect(coach.request.method).toBe('POST');
+    expect(coach.request.body).toEqual({ question: 'How do decorators work?', lesson_number: 1 });
+    coach.flush({ answer: 'Wrap a function.', source: 'ai', model: 'qwen2.5:7b', fallback_reason: '' });
+  });
 });

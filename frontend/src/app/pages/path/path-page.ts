@@ -4,13 +4,20 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
-import { Icon } from '../../components/icon/icon';
-import { Spinner } from '../../components/spinner/spinner';
 import { Card } from '../../components/card/card';
+import { Icon } from '../../components/icon/icon';
 import { Notice } from '../../components/notice/notice';
+import { Spinner } from '../../components/spinner/spinner';
 import { Goal } from '../../services/goal/goal.models';
 import { GoalService } from '../../services/goal/goal.service';
-import { dayLabel, hoursLabel, LearningPath, statusLabel } from '../../services/path/path.models';
+import {
+  AgentStatus,
+  dayLabel,
+  hoursLabel,
+  LearningPath,
+  LearningStep,
+  statusLabel,
+} from '../../services/path/path.models';
 import { PathService } from '../../services/path/path.service';
 import { SessionService } from '../../services/session/session.service';
 
@@ -33,6 +40,7 @@ export class PathPage {
 
   protected readonly ready = signal(false);
   protected readonly cards = signal<PathCard[]>([]);
+  protected readonly agent = signal<AgentStatus | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly dayLabel = dayLabel;
@@ -43,16 +51,41 @@ export class PathPage {
     void this.load();
   }
 
-  protected nextId(path: LearningPath): number | null {
-    const open = path.steps.find((step) => step.status !== 'completed');
-    return open ? open.id : null;
+  protected canOpen(path: LearningPath, step: LearningStep): boolean {
+    if (step.status === 'completed' || step.status === 'in_progress') {
+      return true;
+    }
+    const doneIds = new Set(
+      path.steps.filter((item) => item.status === 'completed').map((item) => item.id),
+    );
+    return step.prerequisite_step_ids.every((id) => doneIds.has(id));
   }
 
-  protected async schedule(goalId: number): Promise<void> {
+  protected aiLabel(status: string): string {
+    if (status === 'ready') {
+      return 'AI-tailored';
+    }
+    if (status === 'fallback') {
+      return 'Fallback guide';
+    }
+    return 'Scheduled';
+  }
+
+  protected agentSummary(status: AgentStatus): string {
+    if (!status.enabled) {
+      return 'Agent is turned off. Paths use deterministic fallback guidance.';
+    }
+    if (status.provider_mode === 'custom_api') {
+      return `Agent uses ${status.model} from backend/.env, with deterministic fallback if the call fails.`;
+    }
+    return `Agent defaults to local open-source model ${status.model} (Ollama), with deterministic fallback if unavailable.`;
+  }
+
+  protected async schedule(goalId: number, simulateFailure = false): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await firstValueFrom(this.paths.create(goalId));
+      await firstValueFrom(this.paths.create(goalId, simulateFailure));
       await this.load();
     } catch (error) {
       this.error.set(this.detail(error, 'We couldn’t save this schedule. Try again.'));
@@ -82,7 +115,11 @@ export class PathPage {
       return;
     }
     try {
-      const goals = await firstValueFrom(this.goals.list(profile.id));
+      const [goals, agentStatus] = await Promise.all([
+        firstValueFrom(this.goals.list(profile.id)),
+        firstValueFrom(this.paths.agentStatus()).catch(() => null),
+      ]);
+      this.agent.set(agentStatus);
       const cards: PathCard[] = [];
       for (const goal of goals) {
         cards.push({ goal, path: await this.latest(goal.id) });

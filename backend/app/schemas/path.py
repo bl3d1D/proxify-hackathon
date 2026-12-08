@@ -10,6 +10,8 @@ class StepRead(BaseModel):
     custom_name: str | None
     title: str
     description: str
+    objectives: list[str] = Field(default_factory=list)
+    exercise: str = ""
     estimated_minutes: int
     position: int
     transfer: str
@@ -29,6 +31,8 @@ class PathRead(BaseModel):
     weekly_minutes: int
     anchor_date: date
     ai_status: str
+    fallback_reason: str = ""
+    critic_document: str = ""
     steps: list[StepRead]
 
 
@@ -92,3 +96,22 @@ class Reschedule(BaseModel):
     weekly_minutes: int = Field(ge=30, le=2400)
     as_of: date
     missed_days: int = Field(ge=0, le=60)
+
+
+class CoachRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=600)
+    lesson_number: int | None = Field(default=None, ge=1, le=10)
+    simulate_failure: bool = False
+
+
+class CoachResponse(BaseModel):
+    answer: str
+    source: str
+    model: str
+    fallback_reason: str = ""
+
+
+class AgentStatusRead(BaseModel):
+    enabled: bool
+    provider_mode: str
+    model: str

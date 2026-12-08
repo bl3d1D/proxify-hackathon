@@ -18,6 +18,7 @@ from app.core.logging import configure_logging
 from app.core.migrate import upgrade_database
 from app.domain.presets import ensure_presets
 from app.domain.skill_graph import SkillCatalog
+from app.services.agent_service import AgentService, LLMClient
 from app.services.catalog_seed import seed_skills
 from app.services.lesson_seed import seed_lessons
 
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Metamorphosis AI", version="0.1.0")
     app.state.catalog = catalog
     app.state.settings = settings
+    app.state.agent = AgentService(LLMClient(settings))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
