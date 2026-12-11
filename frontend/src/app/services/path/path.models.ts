@@ -50,6 +50,27 @@ export interface AgentStatus {
   model: string;
 }
 
+export interface CareerChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  source?: 'ai' | 'fallback';
+  model?: string;
+  fallbackReason?: string;
+}
+
+export interface CareerChatRequest {
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  current_route?: string;
+  simulate_failure?: boolean;
+}
+
+export interface CareerChatResponse {
+  reply: string;
+  source: 'ai' | 'fallback';
+  model: string;
+  fallback_reason: string;
+}
+
 export interface ProgressEvent {
   id: number;
   step_id: number;

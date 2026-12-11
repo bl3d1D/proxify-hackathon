@@ -153,3 +153,18 @@ Key decisions that shaped Metamorphosis AI, linked to commits with `Decision: D#
 - **When:** day 3, architecture
 - **Choice:** Add `DELETE /api/gap-analyses/{id}/custom-skills` and wire remove buttons for custom stops, replace hardcoded `Europe/Tirane` dates with local browser timezone, and add root `Makefile` + GitHub Actions CI enforcing tests, lint, build, and `< 200` worklog lines.
 - **Why:** Closes real UX bugs and ensures repeatable verification on every push.
+
+### D29. Add floating Career Coach chat with web search and behavioral evals
+- **When:** day 4, agent
+- **Choice:** Add `POST /api/agent/chat` with multi-turn history, full user career context, DuckDuckGo web search (`WebSearchClient`), reply eval guard (`_eval_career_reply`), `test_agent_evals.py`, and a persistent floating `CareerChat` drawer in `ShellPage`.
+- **Why:** Lets learners discuss their career path from any signed-in page with grounded, up-to-date answers while preventing robotic echoes and off-spec replies.
+
+### D30. Keep fallback behavior and model internals invisible in the UI
+- **When:** day 4, interface
+- **Choice:** Remove model names, `Ollama`/`.env` hints, critic diagnostics, and fallback/test buttons from the UI while keeping deterministic fallback silent behind the scenes.
+- **Why:** Keeps the interface focused on the learner rather than backend implementation details.
+
+### D31. Render Progress as borderless doughnut and bar charts
+- **When:** day 4, interface
+- **Choice:** Replace the text-only progress card and reschedule form on `/progress` with an overall progress bar, per-goal SVG doughnut chart, and lessons/steps bars in borderless cards.
+- **Why:** Makes goal completion immediately scannable at a glance.

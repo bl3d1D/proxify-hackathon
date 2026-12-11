@@ -5,6 +5,8 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import {
   AgentStatus,
+  CareerChatRequest,
+  CareerChatResponse,
   CoachRequest,
   CoachResponse,
   LessonResult,
@@ -22,6 +24,10 @@ export class PathService {
 
   agentStatus(): Observable<AgentStatus> {
     return this.http.get<AgentStatus>('/api/agent/status');
+  }
+
+  careerChat(body: CareerChatRequest): Observable<CareerChatResponse> {
+    return this.http.post<CareerChatResponse>('/api/agent/chat', body, this.options());
   }
 
   latest(goalId: number): Observable<LearningPath> {

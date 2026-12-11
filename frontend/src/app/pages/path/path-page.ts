@@ -11,7 +11,6 @@ import { Spinner } from '../../components/spinner/spinner';
 import { Goal } from '../../services/goal/goal.models';
 import { GoalService } from '../../services/goal/goal.service';
 import {
-  AgentStatus,
   dayLabel,
   hoursLabel,
   LearningPath,
@@ -40,7 +39,6 @@ export class PathPage {
 
   protected readonly ready = signal(false);
   protected readonly cards = signal<PathCard[]>([]);
-  protected readonly agent = signal<AgentStatus | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly dayLabel = dayLabel;
@@ -65,20 +63,7 @@ export class PathPage {
     if (status === 'ready') {
       return 'AI-tailored';
     }
-    if (status === 'fallback') {
-      return 'Fallback guide';
-    }
     return 'Scheduled';
-  }
-
-  protected agentSummary(status: AgentStatus): string {
-    if (!status.enabled) {
-      return 'Agent is turned off. Paths use deterministic fallback guidance.';
-    }
-    if (status.provider_mode === 'custom_api') {
-      return `Agent uses ${status.model} from backend/.env, with deterministic fallback if the call fails.`;
-    }
-    return `Agent defaults to local open-source model ${status.model} (Ollama), with deterministic fallback if unavailable.`;
   }
 
   protected async schedule(goalId: number, simulateFailure = false): Promise<void> {
@@ -115,11 +100,7 @@ export class PathPage {
       return;
     }
     try {
-      const [goals, agentStatus] = await Promise.all([
-        firstValueFrom(this.goals.list(profile.id)),
-        firstValueFrom(this.paths.agentStatus()).catch(() => null),
-      ]);
-      this.agent.set(agentStatus);
+      const goals = await firstValueFrom(this.goals.list(profile.id));
       const cards: PathCard[] = [];
       for (const goal of goals) {
         cards.push({ goal, path: await this.latest(goal.id) });

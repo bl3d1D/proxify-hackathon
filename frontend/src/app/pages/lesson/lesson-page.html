@@ -96,23 +96,15 @@
           <app-button variant="primary" [disabled]="!canAsk()" (click)="askCoach()">
             Ask coach
           </app-button>
-          <app-button variant="ghost" [disabled]="!canAsk()" (click)="askCoach(true)">
-            Test fallback
-          </app-button>
         </div>
       </div>
       @if (coachError(); as message) {
         <app-notice tone="danger">{{ message }}</app-notice>
       }
       @if (coachReply(); as reply) {
-        <div class="coach-reply" [class.fallback]="reply.source === 'fallback'">
-          <p class="coach-meta">
-            {{ reply.source === 'ai' ? 'AI coach (' + reply.model + ')' : 'Fallback guide' }}
-          </p>
+        <div class="coach-reply">
+          <p class="coach-meta">Coach</p>
           <p>{{ reply.answer }}</p>
-          @if (reply.fallback_reason) {
-            <p class="coach-reason">{{ reply.fallback_reason }}</p>
-          }
         </div>
       }
     </section>

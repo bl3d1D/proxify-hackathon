@@ -4,13 +4,9 @@
   <header class="intro">
     <h1>Path</h1>
     <p>
-      Each goal gets a weekly schedule from the hours in Settings. The agent tailors objectives and
-      a practice exercise for each skill, and falls back deterministically if the model is
-      unavailable.
+      Each goal gets a weekly schedule from the hours in Settings, with tailored objectives and a
+      practice exercise for each skill.
     </p>
-    @if (agent(); as status) {
-      <p class="agent-meta">{{ agentSummary(status) }}</p>
-    }
   </header>
 
   @if (error(); as message) {
@@ -33,12 +29,6 @@
           </div>
           @if (card.path; as path) {
             <p class="hint">{{ hoursLabel(path.weekly_minutes) }} each week.</p>
-            @if (path.critic_document) {
-              <p class="critic">{{ path.critic_document }}</p>
-            }
-            @if (path.fallback_reason) {
-              <p class="fallback-note">{{ path.fallback_reason }}</p>
-            }
             <ol class="steps">
               @for (step of path.steps; track step.id) {
                 <li [class.done]="step.status === 'completed'">
@@ -82,19 +72,6 @@
                 </li>
               }
             </ol>
-            <div class="card-actions">
-              <app-button variant="ghost" [disabled]="busy()" (click)="schedule(card.goal.id)">
-                <app-icon name="again" size="sm" />
-                Regenerate
-              </app-button>
-              <app-button
-                variant="ghost"
-                [disabled]="busy()"
-                (click)="schedule(card.goal.id, true)"
-              >
-                Test fallback
-              </app-button>
-            </div>
           } @else {
             <p class="hint">
               This goal isn’t scheduled yet. Scheduling uses your weekly hours from Settings.
@@ -103,13 +80,6 @@
               <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
                 <app-icon name="calendar" size="sm" />
                 Schedule goal
-              </app-button>
-              <app-button
-                variant="ghost"
-                [disabled]="busy()"
-                (click)="schedule(card.goal.id, true)"
-              >
-                Test fallback
               </app-button>
             </div>
           }

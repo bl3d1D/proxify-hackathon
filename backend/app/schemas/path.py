@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -115,3 +116,21 @@ class AgentStatusRead(BaseModel):
     enabled: bool
     provider_mode: str
     model: str
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class CareerChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=30)
+    current_route: str = Field(default="", max_length=120)
+    simulate_failure: bool = False
+
+
+class CareerChatResponse(BaseModel):
+    reply: str
+    source: str
+    model: str
+    fallback_reason: str = ""

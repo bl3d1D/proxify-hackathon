@@ -6,7 +6,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.services.agent_service import AgentService, LLMClient
+from app.services.agent_service import AgentService, LLMClient, WebSearchClient
 
 
 def _register(client: TestClient, email: str = "agent@example.com") -> tuple[int, dict[str, str]]:
@@ -230,3 +230,127 @@ def test_lesson_coach_ai_and_fallback_and_status(client: TestClient) -> None:
     assert fallback_reply.status_code == 200
     assert fallback_reply.json()["source"] == "fallback"
     assert "Simulated LLM failure" in fallback_reply.json()["fallback_reason"]
+
+
+def test_career_chat_includes_user_context_and_falls_back(client: TestClient) -> None:
+    captured_payloads: list[dict] = []
+
+    def chat_handler(request: httpx.Request) -> httpx.Response:
+        captured_payloads.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": (
+                                "Since you already know JavaScript and want to reach FastAPI, "
+                                "finish Python first so async patterns and type hints feel natural."
+                            )
+                        }
+                    }
+                ]
+            },
+        )
+
+    unauth = client.post(
+        "/api/agent/chat",
+        json={"messages": [{"role": "user", "content": "What should I learn next?"}]},
+    )
+    assert unauth.status_code == 401
+
+    settings = Settings(llm_enabled=True, llm_api_key="", llm_model="qwen2.5:7b")
+    http = httpx.Client(transport=httpx.MockTransport(chat_handler))
+    client.app.state.agent = AgentService(LLMClient(settings, http_client=http))
+
+    profile_id, headers = _register(client, "career@example.com")
+    goal_id = _create_goal_and_gap(client, profile_id, headers)
+    client.post(
+        f"/api/goals/{goal_id}/learning-paths?simulate_failure=true",
+        headers=headers,
+    )
+
+    chat_res = client.post(
+        "/api/agent/chat",
+        headers=headers,
+        json={
+            "current_route": "/path",
+            "messages": [
+                {"role": "user", "content": "How should I approach my career transition?"},
+                {"role": "assistant", "content": "Start with your Python foundation."},
+                {"role": "user", "content": "Why Python before FastAPI?"},
+            ],
+        },
+    )
+    assert chat_res.status_code == 200
+    data = chat_res.json()
+    assert data["source"] == "ai"
+    assert data["model"] == "qwen2.5:7b"
+    assert "FastAPI" in data["reply"]
+
+    assert len(captured_payloads) == 1
+    sent_messages = captured_payloads[0]["messages"]
+    assert sent_messages[0]["role"] == "system"
+    assert "Learn FastAPI" in sent_messages[0]["content"]
+    assert "/path" in sent_messages[0]["content"]
+    assert sent_messages[1:] == [
+        {"role": "user", "content": "How should I approach my career transition?"},
+        {"role": "assistant", "content": "Start with your Python foundation."},
+        {"role": "user", "content": "Why Python before FastAPI?"},
+    ]
+
+    fallback_res = client.post(
+        "/api/agent/chat",
+        headers=headers,
+        json={
+            "messages": [{"role": "user", "content": "What is my next step?"}],
+            "simulate_failure": True,
+        },
+    )
+    assert fallback_res.status_code == 200
+    fb = fallback_res.json()
+    assert fb["source"] == "fallback"
+    assert fb["model"] == "deterministic"
+    assert "Learn FastAPI" in fb["reply"]
+    assert "Simulated LLM failure" in fb["fallback_reason"]
+    assert "unavailable" not in fb["reply"].lower()
+
+
+def test_career_chat_includes_web_search_context(client: TestClient) -> None:
+    captured_payloads: list[dict] = []
+
+    def chat_handler(request: httpx.Request) -> httpx.Response:
+        captured_payloads.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "Consider TypeScript and Next.js next."}}]},
+        )
+
+    def search_handler(_request: httpx.Request) -> httpx.Response:
+        html_body = (
+            '<a class="result__a" href="https://example.com/guide">React to Fullstack Guide</a>'
+            '<a class="result__snippet">Learn Node.js, TypeScript, and Python APIs.</a>'
+        )
+        return httpx.Response(200, text=html_body)
+
+    settings = Settings(llm_enabled=True, llm_api_key="", llm_model="qwen2.5:7b")
+    llm = LLMClient(settings, http_client=httpx.Client(transport=httpx.MockTransport(chat_handler)))
+    search = WebSearchClient(
+        enabled=True,
+        http_client=httpx.Client(transport=httpx.MockTransport(search_handler)),
+    )
+    client.app.state.agent = AgentService(llm, web_search=search)
+
+    profile_id, headers = _register(client, "search-chat@example.com")
+    _create_goal_and_gap(client, profile_id, headers)
+
+    res = client.post(
+        "/api/agent/chat",
+        headers=headers,
+        json={"messages": [{"role": "user", "content": "What skills should I learn next?"}]},
+    )
+    assert res.status_code == 200
+    assert res.json()["source"] == "ai"
+    system_prompt = captured_payloads[0]["messages"][0]["content"]
+    assert "React to Fullstack Guide" in system_prompt
+    assert "Learn Node.js, TypeScript, and Python APIs." in system_prompt

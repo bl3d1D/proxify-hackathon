@@ -10,6 +10,8 @@ from app.domain.skill_graph import SkillCatalog
 from app.models.user import User
 from app.schemas.path import (
     AgentStatusRead,
+    CareerChatRequest,
+    CareerChatResponse,
     CoachRequest,
     CoachResponse,
     LessonAnswers,
@@ -41,6 +43,15 @@ ServiceDep = Annotated[PathService, Depends(get_path_service)]
 @router.get("/agent/status", response_model=AgentStatusRead)
 def agent_status(agent: AgentDep) -> AgentStatusRead:
     return AgentStatusRead.model_validate(agent.status())
+
+
+@router.post("/agent/chat", response_model=CareerChatResponse)
+def agent_chat(
+    body: CareerChatRequest,
+    service: ServiceDep,
+    user: UserDep,
+) -> CareerChatResponse:
+    return service.career_chat(user.id, body)
 
 
 @router.post("/goals/{goal_id}/learning-paths", response_model=PathRead, status_code=201)

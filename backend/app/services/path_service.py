@@ -44,6 +44,8 @@ from app.repositories.path_repository import PathRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.schemas.goal import StoredGap
 from app.schemas.path import (
+    CareerChatRequest,
+    CareerChatResponse,
     CoachRequest,
     CoachResponse,
     EventRead,
@@ -497,6 +499,118 @@ class PathService:
             model=reply.model,
             fallback_reason=reply.fallback_reason,
         )
+
+    def career_chat(self, user_id: int, body: CareerChatRequest) -> CareerChatResponse:
+        context = self._user_career_context(user_id, body.current_route)
+        messages = [
+            {"role": msg.role, "content": msg.content.strip()}
+            for msg in body.messages
+            if msg.content.strip()
+        ]
+        if self._agent is None:
+            return CareerChatResponse(
+                reply="Agent service is not configured.",
+                source="fallback",
+                model="deterministic",
+                fallback_reason="Agent service is not configured.",
+            )
+        reply = self._agent.career_chat(
+            user_context=context,
+            messages=messages,
+            simulate_failure=body.simulate_failure,
+        )
+        return CareerChatResponse(
+            reply=reply.answer,
+            source=reply.source,
+            model=reply.model,
+            fallback_reason=reply.fallback_reason,
+        )
+
+    def _user_career_context(self, user_id: int, current_route: str) -> dict:
+        profile = self._profiles.get_for_user(user_id)
+        if profile is None:
+            return {
+                "display_name": "",
+                "weekly_hours": 0,
+                "current_route": current_route,
+                "current_skills": [],
+                "goals": [],
+            }
+
+        current_skills = [
+            {
+                "name": self._skill_label(row.skill_id, row.custom_name),
+                "proficiency": row.proficiency,
+                "years_experience": row.years_experience,
+            }
+            for row in profile.skills
+        ]
+
+        goals_data: list[dict] = []
+        for goal in self._goals.list_for_profile(profile.id):
+            target_skills = [
+                {
+                    "name": self._skill_label(row.skill_id, row.custom_name),
+                    "required_proficiency": row.required_proficiency,
+                }
+                for row in goal.skills
+                if row.role == "target"
+            ]
+            starting_skills = [
+                {
+                    "name": self._skill_label(row.skill_id, row.custom_name),
+                    "proficiency": row.required_proficiency,
+                }
+                for row in goal.skills
+                if row.role == "start"
+            ]
+            path = self._paths.latest(goal.id)
+            path_data: dict | None = None
+            if path is not None:
+                learned_map = self._paths.learned_by_step(path.id)
+                path_data = {
+                    "version": path.version,
+                    "weekly_hours": round(path.weekly_minutes / 60, 1),
+                    "total_estimated_minutes": path.total_estimated_minutes,
+                    "ai_status": path.ai_status,
+                    "steps": [
+                        {
+                            "position": step.position,
+                            "title": step.title,
+                            "status": step.status,
+                            "transfer": step.transfer,
+                            "estimated_minutes": step.estimated_minutes,
+                            "scheduled_start": step.scheduled_start.isoformat(),
+                            "lessons_learned": len(learned_map.get(step.id, set())),
+                            "lessons_total": LESSON_COUNT,
+                        }
+                        for step in sorted(path.steps, key=lambda item: item.position)
+                    ],
+                }
+            goals_data.append(
+                {
+                    "id": goal.id,
+                    "title": goal.title,
+                    "kind": goal.kind,
+                    "description": goal.description,
+                    "starting_skills": starting_skills,
+                    "target_skills": target_skills,
+                    "learning_path": path_data,
+                }
+            )
+
+        return {
+            "display_name": profile.display_name,
+            "weekly_hours": round(profile.weekly_minutes / 60, 1),
+            "current_route": current_route,
+            "current_skills": current_skills,
+            "goals": goals_data,
+        }
+
+    def _skill_label(self, skill_id: int | None, custom_name: str | None) -> str:
+        if skill_id is not None:
+            return self._catalog.require(skill_id).name
+        return custom_name or ""
 
     def _starting_names(self, goal: Goal, profile: Profile) -> list[str]:
         starts = [row for row in goal.skills if row.role == "start"]

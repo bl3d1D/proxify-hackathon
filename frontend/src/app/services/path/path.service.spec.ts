@@ -78,5 +78,24 @@ describe('PathService', () => {
     expect(coach.request.method).toBe('POST');
     expect(coach.request.body).toEqual({ question: 'How do decorators work?', lesson_number: 1 });
     coach.flush({ answer: 'Wrap a function.', source: 'ai', model: 'qwen2.5:7b', fallback_reason: '' });
+
+    service
+      .careerChat({
+        messages: [{ role: 'user', content: 'What should I focus on next?' }],
+        current_route: '/path',
+      })
+      .subscribe();
+    const chat = http.expectOne('/api/agent/chat');
+    expect(chat.request.method).toBe('POST');
+    expect(chat.request.body).toEqual({
+      messages: [{ role: 'user', content: 'What should I focus on next?' }],
+      current_route: '/path',
+    });
+    chat.flush({
+      reply: 'Focus on Python first.',
+      source: 'ai',
+      model: 'qwen2.5:7b',
+      fallback_reason: '',
+    });
   });
 });

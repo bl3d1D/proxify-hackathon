@@ -3,15 +3,9 @@
 } @else {
   <header class="intro">
     <h1>Progress</h1>
-    <p>
-      Lessons you answer correctly count toward the goal. You can shift the remaining days if you
-      miss some.
-    </p>
+    <p>Track how far you are through each goal, lesson, and step.</p>
   </header>
 
-  @if (notice(); as message) {
-    <app-notice tone="ok">{{ message }}</app-notice>
-  }
   @if (error(); as message) {
     <app-notice tone="danger">{{ message }}</app-notice>
   }
@@ -19,74 +13,72 @@
   @if (cards().length === 0) {
     <p class="empty">Save a goal first, then schedule it on Path.</p>
   } @else {
+    @if (overall(); as summary) {
+      <section class="summary-card" aria-label="Overall learning progress">
+        <div class="summary-head">
+          <div>
+            <p class="summary-label">Overall progress across {{ summary.goalsCount }} scheduled goal(s)</p>
+            <p class="summary-value">{{ summary.percent }}% complete</p>
+          </div>
+          <div class="summary-stats">
+            <span>{{ summary.lessonsLearned }} / {{ summary.lessonsTotal }} lessons</span>
+            <span>{{ summary.stepsDone }} / {{ summary.stepsTotal }} steps</span>
+          </div>
+        </div>
+        <div class="bar-track large" role="progressbar" [attr.aria-valuenow]="summary.percent" aria-valuemin="0" aria-valuemax="100">
+          <div class="bar-fill" [style.width.%]="summary.percent"></div>
+        </div>
+      </section>
+    }
+
     <div class="entries">
       @for (card of cards(); track card.goal.id) {
-        <app-card>
+        <section class="goal-card">
           <h2>{{ card.goal.title }}</h2>
           @if (card.progress; as progress) {
-            <p class="percent">{{ progress.percent }}% completed toward this goal</p>
-            <p class="meta">
-              {{ progress.lessons_learned }} of {{ progress.lessons_total }} lessons learned.
-            </p>
-            @if (progress.next_step; as next) {
-              <p class="name">Next: {{ next.title }}</p>
-              <p class="meta">
-                {{ dayLabel(next.scheduled_start) }} · {{ hoursLabel(next.estimated_minutes) }}
-              </p>
-              <p class="reason">{{ next.reason }}</p>
-            } @else {
-              <p class="name">This goal is finished.</p>
-            }
-            <p class="meta">{{ progress.completed }} of {{ progress.total }} steps done.</p>
+            <div class="chart-row">
+              <svg class="donut-chart" viewBox="0 0 88 88" role="img" [attr.aria-label]="progress.percent + '% completed'">
+                <circle class="ring-bg" cx="44" cy="44" r="36" />
+                <circle
+                  class="ring-fg"
+                  cx="44"
+                  cy="44"
+                  r="36"
+                  [attr.stroke-dasharray]="226.195"
+                  [attr.stroke-dashoffset]="ringOffset(progress.percent)"
+                />
+                <text x="44" y="48" text-anchor="middle" class="ring-text">
+                  {{ progress.percent }}%
+                </text>
+              </svg>
 
-            <div class="form">
-              <app-field
-                label="Hours per week"
-                type="number"
-                [min]="0.5"
-                [max]="40"
-                [step]="0.5"
-                [value]="card.hours"
-                (changed)="setHours(card.goal.id, $event)"
-              />
-              <app-field
-                label="Missed days"
-                type="number"
-                [min]="0"
-                [max]="60"
-                [step]="1"
-                [value]="card.missed"
-                (changed)="setMissed(card.goal.id, $event)"
-              />
+              <div class="bars">
+                <div class="bar-group">
+                  <div class="bar-label">
+                    <span>Lessons</span>
+                    <span>{{ progress.lessons_learned }} / {{ progress.lessons_total }}</span>
+                  </div>
+                  <div class="bar-track" role="progressbar" [attr.aria-valuenow]="ratioPercent(progress.lessons_learned, progress.lessons_total)" aria-valuemin="0" aria-valuemax="100">
+                    <div class="bar-fill" [style.width.%]="ratioPercent(progress.lessons_learned, progress.lessons_total)"></div>
+                  </div>
+                </div>
+
+                <div class="bar-group">
+                  <div class="bar-label">
+                    <span>Steps</span>
+                    <span>{{ progress.completed }} / {{ progress.total }}</span>
+                  </div>
+                  <div class="bar-track" role="progressbar" [attr.aria-valuenow]="ratioPercent(progress.completed, progress.total)" aria-valuemin="0" aria-valuemax="100">
+                    <div class="bar-fill steps" [style.width.%]="ratioPercent(progress.completed, progress.total)"></div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <p class="hint">
-              This also updates the hours in Settings. Other goals keep their dates until you move
-              them.
-            </p>
-            <app-button
-              variant="primary"
-              [disabled]="!canMove(card)"
-              (click)="move(card)"
-            >
-              <app-icon name="shift" size="sm" />
-              Shift schedule
-            </app-button>
-
-            @if (progress.events.length > 0) {
-              <ul class="events">
-                @for (event of progress.events; track event.id) {
-                  <li>
-                    <p class="reason">{{ event.note }}</p>
-                    <p class="meta">{{ whenLabel(event.created_at) }}</p>
-                  </li>
-                }
-              </ul>
-            }
           } @else {
             <p class="hint">This goal has no schedule yet.</p>
             <a routerLink="/path">Schedule it on Path.</a>
           }
-        </app-card>
+        </section>
       }
     </div>
   }

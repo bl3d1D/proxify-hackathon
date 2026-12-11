@@ -1,0 +1,110 @@
+@if (open()) {
+  <section
+    class="chat-panel"
+    role="dialog"
+    aria-label="Career coach chat"
+  >
+    <header class="chat-header">
+      <div>
+        <h2 class="chat-title">Career Coach</h2>
+        <p class="chat-subtitle">{{ subtitle() }}</p>
+      </div>
+      <div class="chat-header-actions">
+        @if (messages().length > 0) {
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="clear()"
+            [disabled]="busy()"
+            title="Start a new chat"
+          >
+            New
+          </button>
+        }
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="close()"
+          aria-label="Close career coach"
+        >
+          ✕
+        </button>
+      </div>
+    </header>
+
+    <div class="chat-thread" #thread>
+      @if (messages().length === 0) {
+        <div class="welcome">
+          <p class="welcome-title">Ask about your career path</p>
+          <p class="welcome-copy">
+            I can see your current skills, saved goals, learning path, and weekly hours to help you
+            plan next steps.
+          </p>
+          <div class="prompt-list">
+            @for (prompt of prompts; track prompt) {
+              <button
+                type="button"
+                class="prompt-chip"
+                (click)="usePrompt(prompt)"
+              >
+                {{ prompt }}
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        @for (msg of messages(); track $index) {
+          <div class="bubble" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+            @if (msg.role === 'assistant') {
+              <p class="meta">Career Coach</p>
+            }
+            <p class="body">{{ msg.content }}</p>
+          </div>
+        }
+      }
+
+      @if (busy()) {
+        <div class="bubble assistant thinking">
+          <p class="body">Thinking through your career context…</p>
+        </div>
+      }
+    </div>
+
+    @if (error(); as message) {
+      <p class="chat-error" role="alert">{{ message }}</p>
+    }
+
+    <form class="chat-composer" (submit)="$event.preventDefault(); send()">
+      <label class="sr-only" for="career-chat-input">Message your career coach</label>
+      <textarea
+        id="career-chat-input"
+        rows="2"
+        [value]="draft()"
+        (input)="setDraft($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+        placeholder="Ask about your career path, pacing, or next skill…"
+      ></textarea>
+      <button type="submit" class="send-btn" [disabled]="!canSend()">Send</button>
+    </form>
+  </section>
+}
+
+<button
+  type="button"
+  class="fab"
+  (click)="toggle()"
+  [attr.aria-expanded]="open()"
+  aria-label="Open career coach chat"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true" class="fab-icon">
+    <path
+      d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H9l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5v-8Z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+  <span>Career Coach</span>
+</button>
