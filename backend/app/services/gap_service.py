@@ -33,6 +33,7 @@ from app.domain.gap import (
     check_upskill_opportunities,
     rewrite_reason,
 )
+from app.domain.role_skills import derive_skills_from_title
 from app.domain.skill_graph import SkillCatalog
 from app.models.goal import GapAnalysis, Goal, GoalSkill
 from app.models.profile import Profile
@@ -71,7 +72,26 @@ class GapService:
 
     def create_goal(self, profile_id: int, user_id: int, data: GoalCreate) -> GoalRead:
         self._owned_profile(profile_id, user_id)
-        self._validate_targets(data.kind.value, data.skills)
+        targets = list(data.skills)
+        if not targets or data.kind == GoalKind.role:
+            existing_ids = {item.skill_id for item in targets if item.skill_id is not None}
+            for derived_id in derive_skills_from_title(data.title, self._catalog):
+                if derived_id not in existing_ids:
+                    existing_ids.add(derived_id)
+                    targets.append(
+                        GoalSkillWrite(
+                            skill_id=derived_id,
+                            required_proficiency=Proficiency.beginner,
+                        )
+                    )
+        if not targets and data.kind == GoalKind.role and data.title:
+            targets.append(
+                GoalSkillWrite(
+                    custom_name=data.title,
+                    required_proficiency=Proficiency.beginner,
+                )
+            )
+        self._validate_targets(data.kind.value, targets)
         self._validate_names(_from_start(data.starting_skills))
         now = datetime.now(UTC)
         goal = Goal(
@@ -83,7 +103,7 @@ class GapService:
             updated_at=now,
         )
         self._goals.add(goal)
-        self._replace_role(goal, data.skills, "target")
+        self._replace_role(goal, targets, "target")
         self._replace_role(goal, _from_start(data.starting_skills), "start")
         return self._goal_read(goal)
 

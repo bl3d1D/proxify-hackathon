@@ -28,3 +28,17 @@ def test_answer_index_stays_inside_the_choices() -> None:
     for lesson in build_lessons("FastAPI", "Python"):
         for question in lesson.questions:
             assert 0 <= question.answer < len(question.choices)
+
+
+def test_java_and_python_lesson_one_teach_printing_types_and_loops() -> None:
+    java_one = build_lessons("Java", None)[0]
+    java_text = " ".join(java_one.paragraphs)
+    assert "System.out.println" in java_text
+    assert "int, double, boolean, and String" in java_text
+    assert "for and while loops" in java_text
+
+    py_one = build_lessons("Python", None)[0]
+    py_text = " ".join(py_one.paragraphs)
+    assert "print(" in py_text
+    assert "int, float, bool, str, list, and dict" in py_text
+    assert "for loops" in py_text

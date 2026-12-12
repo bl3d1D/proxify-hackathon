@@ -185,6 +185,78 @@ app-notice {
   color: var(--color-copper);
 }
 
+.lesson-notes {
+  margin-top: 1.5rem;
+  padding: 1rem 1.15rem;
+  border-radius: 0.75rem;
+  background: var(--color-card);
+  border: 1px solid color-mix(in srgb, var(--color-line) 45%, transparent);
+}
+
+.lesson-notes h3 {
+  margin: 0 0 0.35rem;
+}
+
+.note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+}
+
+.note-form textarea,
+.note-row input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+
+.note-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.saved-notes {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.saved-notes li {
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-paper);
+}
+
+.saved-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.saved-body {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+}
+
+.saved-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

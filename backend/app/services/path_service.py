@@ -37,7 +37,7 @@ from app.domain.path import (
 from app.domain.skill_graph import SkillCatalog
 from app.models.goal import Goal
 from app.models.path import LearningPath, LearningStep, LessonProgress, ProgressEvent
-from app.models.profile import Profile
+from app.models.profile import Profile, ProfileSkill
 from app.repositories.goal_repository import GoalRepository
 from app.repositories.lesson_repository import LessonRepository
 from app.repositories.path_repository import PathRepository
@@ -64,6 +64,7 @@ from app.services.agent_service import AgentService
 NOT_STARTED = "not_started"
 IN_PROGRESS = "in_progress"
 COMPLETED = "completed"
+_PROFICIENCY_RANK = {"beginner": 1, "intermediate": 2, "advanced": 3, "expert": 4}
 
 
 class PathService:
@@ -263,6 +264,7 @@ class PathService:
             step.status = COMPLETED
             step.completed_at = datetime.now(UTC)
             self._event(step, previous, COMPLETED, f"Finished {step.title}.")
+            self._record_completed_skill(step, user_id)
         return self._lesson_result(step, learned=True, wrong=[])
 
     def complete(self, step_id: int, user_id: int) -> StepRead:
@@ -274,7 +276,59 @@ class PathService:
         step.status = COMPLETED
         step.completed_at = datetime.now(UTC)
         self._event(step, previous, COMPLETED, f"Finished {step.title}.")
+        self._record_completed_skill(step, user_id)
         return self._step_read(step, self._prerequisite_ids(step))
+
+    def _record_completed_skill(self, step: LearningStep, user_id: int) -> None:
+        profile = self._profiles.get_for_user(user_id)
+        if profile is None:
+            return
+        if step.skill_id is None and not (step.custom_name or "").strip():
+            return
+
+        target_level = "beginner"
+        goal = self._goals.get(step.path.goal_id)
+        if goal is not None:
+            for row in goal.skills:
+                if row.role != "target":
+                    continue
+                same_catalog = step.skill_id is not None and row.skill_id == step.skill_id
+                same_custom = (
+                    step.skill_id is None
+                    and row.custom_name is not None
+                    and step.custom_name is not None
+                    and row.custom_name.casefold() == step.custom_name.casefold()
+                )
+                if same_catalog or same_custom:
+                    target_level = row.required_proficiency or "beginner"
+                    break
+
+        existing = (
+            self._profiles.find_catalog_skill(profile.id, step.skill_id)
+            if step.skill_id is not None
+            else self._profiles.find_custom_skill(profile.id, (step.custom_name or "").strip())
+        )
+        now = datetime.now(UTC)
+        if existing is None:
+            custom = None if step.skill_id is not None else (step.custom_name or "").strip()
+            self._session.add(
+                ProfileSkill(
+                    profile_id=profile.id,
+                    skill_id=step.skill_id,
+                    custom_name=custom,
+                    proficiency=target_level,
+                    years_experience=0.0,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            self._session.flush()
+            return
+
+        if _PROFICIENCY_RANK.get(target_level, 1) > _PROFICIENCY_RANK.get(existing.proficiency, 1):
+            existing.proficiency = target_level
+            existing.updated_at = now
+            self._session.flush()
 
     def next_step(self, path_id: int, user_id: int) -> StepRead:
         path = self._owned_path(path_id, user_id)

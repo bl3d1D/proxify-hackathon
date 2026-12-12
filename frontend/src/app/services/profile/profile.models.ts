@@ -49,3 +49,14 @@ export interface Profile {
   skills: ProfileSkill[];
 }
 
+export interface RadarAxis {
+  domain: string;
+  score: number;
+  matched_skills: string[];
+}
+
+export interface ProfileStrength {
+  profile_id: number;
+  axes: RadarAxis[];
+}
+

@@ -3,10 +3,7 @@
 } @else {
   <header class="intro">
     <h1>Path</h1>
-    <p>
-      Each goal gets a weekly schedule from the hours in Settings, with tailored objectives and a
-      practice exercise for each skill.
-    </p>
+    <p>Start a skill to open its lessons, or jump straight to the notes you took.</p>
   </header>
 
   @if (error(); as message) {
@@ -14,69 +11,88 @@
   }
 
   @if (cards().length === 0) {
-    <p class="empty">Save a goal first. Then you can schedule the skills on that goal.</p>
+    <p class="empty">Save a goal first to generate your learning path.</p>
   } @else {
-    <div class="entries">
+    <div class="path-groups">
       @for (card of cards(); track card.goal.id) {
-        <app-card>
+        <app-card class="path-card">
           <div class="card-head">
             <h2>{{ card.goal.title }}</h2>
             @if (card.path; as path) {
-              <span class="badge" [class.fallback]="path.ai_status === 'fallback'">
-                {{ aiLabel(path.ai_status) }}
-              </span>
+              <span class="hint">{{ hoursLabel(path.weekly_minutes) }}/week</span>
             }
           </div>
+
           @if (card.path; as path) {
-            <p class="hint">{{ hoursLabel(path.weekly_minutes) }} each week.</p>
-            <ol class="steps">
-              @for (step of path.steps; track step.id) {
-                <li [class.done]="step.status === 'completed'">
-                  <p class="name">{{ step.title }}</p>
-                  <p class="meta">
-                    {{ dayLabel(step.scheduled_start) }} · {{ hoursLabel(step.estimated_minutes) }} ·
-                    {{ statusLabel(step.status) }}
-                  </p>
-                  <p class="reason">{{ step.reason }}</p>
-                  @if (step.objectives.length > 0) {
-                    <ul class="objectives">
-                      @for (objective of step.objectives; track $index) {
-                        <li>{{ objective }}</li>
-                      }
-                    </ul>
-                  }
-                  @if (step.exercise) {
-                    <p class="exercise"><strong>Practice:</strong> {{ step.exercise }}</p>
-                  }
-                  @if (canOpen(path, step)) {
-                    <div class="actions">
-                      <app-button
-                        [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
-                        (click)="openLessons(step.id)"
-                      >
-                        @switch (step.status) {
-                          @case ('completed') {
-                            <app-icon name="again" size="sm" />
+            <div class="table-wrap">
+              <table class="path-table">
+                <thead>
+                  <tr>
+                    <th>To learn</th>
+                    <th>Average time needed</th>
+                    <th>Notes</th>
+                    <th>Progress</th>
+                    <th class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (step of path.steps; track step.id) {
+                    <tr [class.done]="step.status === 'completed'">
+                      <td class="col-skill">{{ step.title }}</td>
+                      <td>{{ hoursLabel(step.estimated_minutes) }}</td>
+                      <td>
+                        <button
+                          type="button"
+                          class="notes-link"
+                          (click)="jumpToNotes(step.title)"
+                        >
+                          @if (noteCount(step.title) > 0) {
+                            View notes ({{ noteCount(step.title) }})
+                          } @else {
+                            Notes
                           }
-                          @case ('in_progress') {
-                            <app-icon name="arrow-right" size="sm" />
-                          }
-                          @default {
-                            <app-icon name="play" size="sm" />
-                          }
+                        </button>
+                      </td>
+                      <td>
+                        <span
+                          class="status-pill"
+                          [class.done]="step.status === 'completed'"
+                          [class.active]="step.status === 'in_progress'"
+                        >
+                          {{ statusLabel(step.status) }}
+                        </span>
+                      </td>
+                      <td class="col-actions">
+                        @if (canOpen(path, step)) {
+                          <app-button
+                            [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
+                            (click)="openLessons(step.id)"
+                          >
+                            @switch (step.status) {
+                              @case ('completed') {
+                                <app-icon name="again" size="sm" />
+                              }
+                              @case ('in_progress') {
+                                <app-icon name="arrow-right" size="sm" />
+                              }
+                              @default {
+                                <app-icon name="play" size="sm" />
+                              }
+                            }
+                            {{ lessonLabel(step.status) }}
+                          </app-button>
+                        } @else {
+                          <span class="locked-label">Locked</span>
                         }
-                        {{ lessonLabel(step.status) }}
-                      </app-button>
-                    </div>
+                      </td>
+                    </tr>
                   }
-                </li>
-              }
-            </ol>
+                </tbody>
+              </table>
+            </div>
           } @else {
-            <p class="hint">
-              This goal isn’t scheduled yet. Scheduling uses your weekly hours from Settings.
-            </p>
-            <div class="card-actions">
+            <div class="unscheduled">
+              <p class="hint">This goal isn’t scheduled yet.</p>
               <app-button variant="primary" [disabled]="busy()" (click)="schedule(card.goal.id)">
                 <app-icon name="calendar" size="sm" />
                 Schedule goal
@@ -87,4 +103,8 @@
       }
     </div>
   }
+
+  <section id="path-notes" class="path-notes">
+    <app-notes-page [filterSkill]="selectedNoteSkill()" />
+  </section>
 }

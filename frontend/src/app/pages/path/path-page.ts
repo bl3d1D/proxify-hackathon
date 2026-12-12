@@ -8,10 +8,11 @@ import { Card } from '../../components/card/card';
 import { Icon } from '../../components/icon/icon';
 import { Notice } from '../../components/notice/notice';
 import { Spinner } from '../../components/spinner/spinner';
+import { NotesPage } from '../notes/notes-page';
 import { Goal } from '../../services/goal/goal.models';
 import { GoalService } from '../../services/goal/goal.service';
+import { NoteService } from '../../services/note/note.service';
 import {
-  dayLabel,
   hoursLabel,
   LearningPath,
   LearningStep,
@@ -27,21 +28,23 @@ interface PathCard {
 
 @Component({
   selector: 'app-path-page',
-  imports: [Button, Card, Icon, Notice, Spinner],
+  imports: [Button, Card, Icon, NotesPage, Notice, Spinner],
   templateUrl: './path-page.html',
   styleUrl: './path-page.css',
 })
 export class PathPage {
   private readonly goals = inject(GoalService);
+  private readonly notesApi = inject(NoteService);
   private readonly paths = inject(PathService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
   protected readonly ready = signal(false);
   protected readonly cards = signal<PathCard[]>([]);
+  protected readonly noteCounts = signal<Record<string, number>>({});
+  protected readonly selectedNoteSkill = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly dayLabel = dayLabel;
   protected readonly hoursLabel = hoursLabel;
   protected readonly statusLabel = statusLabel;
 
@@ -83,6 +86,18 @@ export class PathPage {
     void this.router.navigate(['/learn', stepId]);
   }
 
+  protected noteCount(skillName: string): number {
+    return this.noteCounts()[skillName.trim().toLowerCase()] ?? 0;
+  }
+
+  protected jumpToNotes(skillName: string): void {
+    this.selectedNoteSkill.set('');
+    queueMicrotask(() => {
+      this.selectedNoteSkill.set(skillName);
+      document.getElementById('path-notes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   protected lessonLabel(status: string): string {
     if (status === 'completed') {
       return 'Review';
@@ -100,7 +115,18 @@ export class PathPage {
       return;
     }
     try {
-      const goals = await firstValueFrom(this.goals.list(profile.id));
+      const [goals, notes] = await Promise.all([
+        firstValueFrom(this.goals.list(profile.id)),
+        firstValueFrom(this.notesApi.list()).catch(() => []),
+      ]);
+      const counts: Record<string, number> = {};
+      for (const note of notes) {
+        const key = note.skill_name.trim().toLowerCase();
+        if (key) {
+          counts[key] = (counts[key] ?? 0) + 1;
+        }
+      }
+      this.noteCounts.set(counts);
       const cards: PathCard[] = [];
       for (const goal of goals) {
         cards.push({ goal, path: await this.latest(goal.id) });

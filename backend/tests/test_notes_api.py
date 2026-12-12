@@ -85,6 +85,17 @@ def test_notes_reject_unsafe_links_and_isolate_accounts(client: TestClient) -> N
     )
     assert bad.status_code == 422
 
+    bad_domain = client.post(
+        "/api/notes",
+        headers=first,
+        json={
+            "title": "Bad domain",
+            "content": "",
+            "links": [{"title": "Invalid", "url": "https://notadomain"}],
+        },
+    )
+    assert bad_domain.status_code == 422
+
     created = client.post(
         "/api/notes",
         headers=first,

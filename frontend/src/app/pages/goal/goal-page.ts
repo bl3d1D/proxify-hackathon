@@ -10,7 +10,6 @@ import { Notice } from '../../components/notice/notice';
 import { GoalTable } from '../../components/goal-table/goal-table';
 import { MapSkill, MapStop } from '../../components/skill-map/skill-map';
 import { Spinner } from '../../components/spinner/spinner';
-import { Steps } from '../../components/steps/steps';
 import {
   GapAnalysis,
   GoalKind,
@@ -20,6 +19,7 @@ import {
   UpskillSuggestion,
 } from '../../services/goal/goal.models';
 import { GoalService } from '../../services/goal/goal.service';
+import { PathService } from '../../services/path/path.service';
 import {
   CatalogSkill,
   nextProficiency,
@@ -27,6 +27,7 @@ import {
   Proficiency,
   proficiencyLabel,
 } from '../../services/profile/profile.models';
+import { ProfileService } from '../../services/profile/profile.service';
 import { SessionService } from '../../services/session/session.service';
 
 interface HeldDraft {
@@ -59,15 +60,18 @@ interface SavedPath {
 
 @Component({
   selector: 'app-goal-page',
-  imports: [Button, Card, Field, GoalTable, Icon, Notice, Spinner, Steps],
+  imports: [Button, Card, Field, GoalTable, Icon, Notice, Spinner],
   templateUrl: './goal-page.html',
   styleUrl: './goal-page.css',
 })
 export class GoalPage {
   private readonly goals = inject(GoalService);
+  private readonly pathApi = inject(PathService);
+  private readonly profiles = inject(ProfileService);
   private readonly session = inject(SessionService);
 
-  protected readonly stepLabels = ['Skills you use', 'Skills to learn'];
+  protected readonly stepLabels = ['Your skills', 'Skills to learn'];
+  protected readonly editingSkillsOnly = signal(false);
   protected readonly proficiencies = PROFICIENCIES;
   protected readonly proficiencyLabel = proficiencyLabel;
   protected readonly ready = signal(false);
@@ -79,6 +83,8 @@ export class GoalPage {
   protected readonly furthest = signal(0);
   protected readonly heldQuery = signal('');
   protected readonly goalQuery = signal('');
+  protected readonly goalTitleInput = signal('');
+  protected readonly skillBusy = signal(false);
   protected readonly stackTargets = signal<TargetDraft[]>([]);
   protected readonly extraTargets = signal<TargetDraft[]>([]);
   protected readonly edited = signal(false);
@@ -94,7 +100,10 @@ export class GoalPage {
   );
 
   protected readonly canSave = computed(
-    () => !this.busy() && this.session.profile() !== null && this.stackTargets().length > 0,
+    () =>
+      !this.busy() &&
+      this.session.profile() !== null &&
+      (this.goalTitleInput().trim().length >= 3 || this.stackTargets().length > 0),
   );
   protected readonly reachable = computed(() => (this.held().length === 0 ? 0 : this.furthest()));
   protected readonly goalRows = computed(() =>
@@ -118,10 +127,13 @@ export class GoalPage {
   }
 
   protected startNewGoal(): void {
+    const profileSkills = this.profileHeldDrafts();
+    this.editingSkillsOnly.set(false);
     this.drafting.set(true);
-    this.step.set(0);
-    this.furthest.set(0);
-    this.held.set([]);
+    this.held.set(profileSkills);
+    this.step.set(1);
+    this.furthest.set(1);
+    this.goalTitleInput.set('');
     this.stackTargets.set([]);
     this.extraTargets.set([]);
     this.heldQuery.set('');
@@ -130,11 +142,23 @@ export class GoalPage {
     this.notice.set(null);
   }
 
+  protected editProfileSkills(): void {
+    this.editingSkillsOnly.set(true);
+    this.drafting.set(true);
+    this.held.set(this.profileHeldDrafts());
+    this.step.set(0);
+    this.furthest.set(0);
+    this.heldQuery.set('');
+    this.error.set(null);
+    this.notice.set(null);
+  }
+
   protected cancel(): void {
-    if (this.paths().length === 0) {
+    if (this.paths().length === 0 && !this.editingSkillsOnly()) {
       return;
     }
-    this.held.set([]);
+    this.editingSkillsOnly.set(false);
+    this.held.set(this.profileHeldDrafts());
     this.stackTargets.set([]);
     this.extraTargets.set([]);
     this.heldQuery.set('');
@@ -146,8 +170,19 @@ export class GoalPage {
     this.drafting.set(false);
   }
 
-  protected next(): void {
-    if (this.held().length === 0) {
+  protected async next(): Promise<void> {
+    if (this.held().length === 0 || this.busy()) {
+      return;
+    }
+    const ok = await this.syncProfileSkills();
+    if (!ok) {
+      return;
+    }
+    if (this.editingSkillsOnly()) {
+      this.editingSkillsOnly.set(false);
+      this.drafting.set(false);
+      this.edited.set(false);
+      this.notice.set('Your profile skills were saved.');
       return;
     }
     this.step.set(1);
@@ -166,17 +201,42 @@ export class GoalPage {
     return this.extraTargets().some((target) => target.skillId === skillId);
   }
 
-  protected pickHeld(choice: SkillChoice): void {
-    if (choice.skillId === null) {
-      this.addNamedHeld(choice.name);
+  protected async pickHeld(choice: SkillChoice): Promise<void> {
+    const profile = this.session.profile();
+    if (!profile || this.skillBusy()) {
       return;
     }
-    const skill = this.session.catalog().find((item) => item.id === choice.skillId);
-    if (!skill || this.heldAlready(skill.id)) {
+    if (choice.skillId !== null && this.heldAlready(choice.skillId)) {
       return;
     }
-    this.addHeld(skill);
-    this.heldQuery.set('');
+    if (
+      choice.skillId === null &&
+      this.held().some((d) => d.customName?.toLowerCase() === choice.name.trim().toLowerCase())
+    ) {
+      this.error.set('You already added that skill.');
+      return;
+    }
+    this.skillBusy.set(true);
+    this.error.set(null);
+    try {
+      await firstValueFrom(
+        this.profiles.addSkill(profile.id, {
+          skill_id: choice.skillId,
+          custom_name: choice.skillId === null ? choice.name.trim() : null,
+          proficiency: 'intermediate',
+          years_experience: 1,
+        }),
+      );
+      const refreshed = await firstValueFrom(this.profiles.getProfile(profile.id));
+      this.session.setProfile(refreshed);
+      this.held.set(this.profileHeldDrafts());
+      this.heldQuery.set('');
+      await this.refreshUpskills(profile.id);
+    } catch (error) {
+      this.error.set(this.readError(error));
+    } finally {
+      this.skillBusy.set(false);
+    }
   }
 
   protected pickGoal(choice: SkillChoice, list: 'stack' | 'extra'): void {
@@ -237,20 +297,51 @@ export class GoalPage {
     this.markEdited();
   }
 
-  protected setHeldLevel(index: number, proficiency: Proficiency): void {
-    this.held.update((drafts) =>
-      drafts.map((draft, draftIndex) => (draftIndex === index ? { ...draft, proficiency } : draft)),
-    );
-    this.markEdited();
+  protected async setHeldLevel(index: number, proficiency: Proficiency): Promise<void> {
+    const profile = this.session.profile();
+    const draft = this.held()[index];
+    if (!profile || !draft || draft.rowId === null || this.skillBusy()) {
+      return;
+    }
+    this.skillBusy.set(true);
+    this.error.set(null);
+    try {
+      await firstValueFrom(
+        this.profiles.updateSkill(profile.id, draft.rowId, {
+          proficiency,
+          years_experience: draft.years,
+        }),
+      );
+      const refreshed = await firstValueFrom(this.profiles.getProfile(profile.id));
+      this.session.setProfile(refreshed);
+      this.held.set(this.profileHeldDrafts());
+      await this.refreshUpskills(profile.id);
+    } catch (error) {
+      this.error.set(this.readError(error));
+    } finally {
+      this.skillBusy.set(false);
+    }
   }
 
-  protected removeHeld(index: number): void {
-    this.held.update((drafts) => drafts.filter((_, draftIndex) => draftIndex !== index));
-    if (this.held().length === 0) {
-      this.step.set(0);
-      this.furthest.set(0);
+  protected async removeHeld(index: number): Promise<void> {
+    const profile = this.session.profile();
+    const draft = this.held()[index];
+    if (!profile || !draft || draft.rowId === null || this.skillBusy()) {
+      return;
     }
-    this.markEdited();
+    this.skillBusy.set(true);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.profiles.removeSkill(profile.id, draft.rowId));
+      const refreshed = await firstValueFrom(this.profiles.getProfile(profile.id));
+      this.session.setProfile(refreshed);
+      this.held.set(this.profileHeldDrafts());
+      await this.refreshUpskills(profile.id);
+    } catch (error) {
+      this.error.set(this.readError(error));
+    } finally {
+      this.skillBusy.set(false);
+    }
   }
 
   protected addToStack(skill: CatalogSkill): void {
@@ -446,7 +537,7 @@ export class GoalPage {
       await this.refreshUpskills(profileId);
       this.drafting.set(false);
       this.edited.set(false);
-      this.notice.set('Goal saved. It starts from the skills you use now.');
+      this.notice.set('Goal saved and learning path created.');
       setTimeout(() => document.getElementById('map')?.scrollIntoView({ block: 'start' }));
     } catch (error) {
       this.error.set(this.readError(error));
@@ -593,20 +684,32 @@ export class GoalPage {
 
   private async saveGoal(profileId: number): Promise<SavedPath> {
     const skills = this.goalSkillWrites();
-    const kind: GoalKind = skills.length === 1 && skills[0].skill_id !== null ? 'stack' : 'project';
+    const typedTitle = this.goalTitleInput().trim();
+    const title = typedTitle || this.goalTitle();
+    const kind: GoalKind =
+      typedTitle.length > 0
+        ? 'role'
+        : skills.length === 1 && skills[0].skill_id !== null
+          ? 'stack'
+          : 'project';
     const created = await firstValueFrom(
       this.goals.create(profileId, {
-        title: this.goalTitle(),
+        title: title.slice(0, 120),
         kind,
         description: '',
         skills,
         starting_skills: this.startingWrites(),
       }),
     );
+    const analysis = await firstValueFrom(this.goals.analyze(created.id));
+    await firstValueFrom(this.pathApi.create(created.id)).catch(() => null);
+    this.goalTitleInput.set('');
+    this.stackTargets.set([]);
+    this.extraTargets.set([]);
     return {
       title: created.title,
       starts: this.startsFrom(created.starting_skills),
-      analysis: await firstValueFrom(this.goals.analyze(created.id)),
+      analysis,
     };
   }
 
@@ -649,14 +752,84 @@ export class GoalPage {
         }
       }
       if (!this.edited()) {
+        const profileSkills = this.profileHeldDrafts();
+        this.held.set(profileSkills);
         this.paths.set(saved);
-        this.drafting.set(saved.length === 0);
+        this.drafting.set(false);
       }
     } catch (error) {
       this.error.set(this.readError(error));
       this.drafting.set(true);
     } finally {
       this.ready.set(true);
+    }
+  }
+
+  private profileHeldDrafts(): HeldDraft[] {
+    const profile = this.session.profile();
+    if (!profile) {
+      return [];
+    }
+    return profile.skills.map((skill) => ({
+      rowId: skill.id,
+      skillId: skill.skill_id,
+      customName: skill.custom_name,
+      label: skill.skill_name ?? skill.custom_name ?? '',
+      proficiency: skill.proficiency,
+      years: skill.years_experience,
+    }));
+  }
+
+  private async syncProfileSkills(): Promise<boolean> {
+    const profile = this.session.profile();
+    if (!profile) {
+      return true;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const existing = profile.skills;
+      const drafts = this.held();
+      const keptIds = new Set(drafts.map((d) => d.rowId).filter((id): id is number => id !== null));
+
+      for (const row of existing) {
+        if (!keptIds.has(row.id)) {
+          await firstValueFrom(this.profiles.removeSkill(profile.id, row.id));
+        }
+      }
+      for (const draft of drafts) {
+        if (draft.rowId === null) {
+          await firstValueFrom(
+            this.profiles.addSkill(profile.id, {
+              skill_id: draft.skillId,
+              custom_name: draft.customName,
+              proficiency: draft.proficiency,
+              years_experience: draft.years,
+            }),
+          );
+        } else {
+          const prev = existing.find((row) => row.id === draft.rowId);
+          if (prev && prev.proficiency !== draft.proficiency) {
+            await firstValueFrom(
+              this.profiles.updateSkill(profile.id, draft.rowId, {
+                proficiency: draft.proficiency,
+                years_experience: draft.years,
+              }),
+            );
+          }
+        }
+      }
+
+      const refreshed = await firstValueFrom(this.profiles.getProfile(profile.id));
+      this.session.setProfile(refreshed);
+      this.held.set(this.profileHeldDrafts());
+      await this.refreshUpskills(profile.id);
+      return true;
+    } catch (error) {
+      this.error.set(this.readError(error));
+      return false;
+    } finally {
+      this.busy.set(false);
     }
   }
 

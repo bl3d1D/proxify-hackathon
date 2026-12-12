@@ -239,6 +239,8 @@ def test_correct_lesson_answers_count_toward_the_goal(client: TestClient) -> Non
 
     assert saved.json()["step_completed"] is True
     assert saved.json()["goal_percent"] == 50
+    updated_profile = client.get(f"/api/profiles/{profile['id']}", headers=headers).json()
+    assert any(skill["skill_name"] == "Python" for skill in updated_profile["skills"])
     progress = client.get(f"/api/learning-paths/{path['id']}/progress", headers=headers)
     report = progress.json()
     assert report["percent"] == 50

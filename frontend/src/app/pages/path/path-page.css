@@ -6,28 +6,7 @@
 app-notice,
 .empty {
   display: block;
-  max-width: 44rem;
-}
-
-.empty,
-.hint,
-.meta,
-.reason,
-.agent-meta,
-.critic {
-  color: var(--color-muted);
-  line-height: 1.5;
-}
-
-.empty,
-.hint,
-.meta,
-.reason,
-.name,
-.critic,
-.fallback-note,
-.exercise {
-  margin: 0;
+  max-width: 56rem;
 }
 
 .intro h1,
@@ -41,143 +20,129 @@ app-notice,
   font-size: 2.5rem;
 }
 
-.intro p {
-  margin: 0.75rem 0 0;
+.intro p,
+.empty,
+.hint {
+  margin: 0.5rem 0 0;
   color: var(--color-muted);
   line-height: 1.5;
 }
 
-.agent-meta {
-  font-size: 0.875rem;
+.path-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 68rem;
 }
 
 .card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-:host h2 {
-  font-size: 1.5rem;
-}
-
-.badge {
-  flex-shrink: 0;
-  white-space: nowrap;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: var(--color-soft);
-  color: var(--color-ink);
-}
-
-.badge.fallback {
-  border-color: var(--color-copper);
-  color: var(--color-copper);
-  background: #fff7ed;
-}
-
-.hint {
-  margin-bottom: 0.5rem;
-}
-
-.critic {
-  font-size: 0.85rem;
-  margin-bottom: 0.5rem;
-}
-
-.fallback-note {
-  font-size: 0.85rem;
-  color: var(--color-copper);
-  background: #fff7ed;
-  border: 1px solid var(--color-copper);
-  border-radius: 0.5rem;
-  padding: 0.45rem 0.6rem;
-  margin-bottom: 0.75rem;
-}
-
-.entries {
-  display: flex;
   gap: 1rem;
-  align-items: flex-start;
-  margin-top: 1.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.card-head h2 {
+  font-size: 1.35rem;
+}
+
+.table-wrap {
+  width: 100%;
   overflow-x: auto;
-  padding-bottom: 0.35rem;
 }
 
-app-card {
-  flex: 0 0 24rem;
-  width: 24rem;
-  max-width: 88vw;
+.path-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
 }
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.path-table th,
+.path-table td {
+  text-align: left;
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-line) 28%, transparent);
+  vertical-align: middle;
 }
 
-.steps li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
+.path-table th {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-muted);
 }
 
-.steps li.done {
-  opacity: 0.72;
+.path-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
-.name {
+.path-table tr.done .col-skill {
+  color: var(--color-muted);
+}
+
+.col-skill {
   font-weight: 600;
-}
-
-.reason {
-  font-size: 0.9rem;
-}
-
-.objectives {
-  margin: 0.2rem 0 0;
-  padding-left: 1.15rem;
-  font-size: 0.875rem;
   color: var(--color-ink);
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
 }
 
-.objectives li {
-  border: 0;
+.col-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.notes-link {
+  border: none;
+  background: transparent;
   padding: 0;
-  display: list-item;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.exercise {
-  font-size: 0.875rem;
-  color: var(--color-ink);
+.notes-link:hover {
+  color: var(--color-pine-press);
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
   background: var(--color-soft);
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  line-height: 1.45;
+  color: var(--color-muted);
 }
 
-.actions,
-.card-actions {
+.status-pill.active {
+  background: color-mix(in srgb, var(--color-pine) 18%, #ffffff);
+  color: var(--color-pine-press);
+}
+
+.status-pill.done {
+  background: var(--color-pine);
+  color: #ffffff;
+}
+
+.locked-label {
+  font-size: 0.84rem;
+  color: var(--color-muted);
+}
+
+.unscheduled {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.35rem;
 }
 
-.card-actions {
-  margin-top: 0.85rem;
+.path-notes {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 35%, transparent);
 }

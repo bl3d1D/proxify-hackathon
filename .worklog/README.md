@@ -173,3 +173,18 @@ Key decisions that shaped Metamorphosis AI, linked to commits with `Decision: D#
 - **When:** day 4, interface
 - **Choice:** Replace the text-only progress card and reschedule form on `/progress` with an overall progress bar, per-goal SVG doughnut chart, and lessons/steps bars in borderless cards.
 - **Why:** Makes goal completion immediately scannable at a glance.
+
+### D33. Independent profile skills, title-derived goals, and auto-created paths
+- **When:** day 4, architecture
+- **Choice:** Manage profile skills as independent tags, derive catalog skills from role/goal titles (`role_skills.py`), auto-create learning paths on goal save, and auto-add completed course skills to `ProfileSkill`.
+- **Why:** Eliminates repetitive skill entry and keeps profiles continuously updated as courses finish.
+
+### D34. Technology-specific lessons, strict note links, and profile strength radar
+- **When:** day 4, data
+- **Choice:** Upgrade `lessons.py` with concrete 10-lesson curricula (printing, data types, loops, pitfalls, testing), enforce strict domain validation on Note links, and add `GET /api/profiles/{id}/strength` rendered as a 6-domain SVG radar chart on Settings.
+- **Why:** Makes courses genuinely educational and visualizes learner strengths across engineering areas.
+
+### D35. Unify Path table with Notes and in-lesson note-taking
+- **When:** day 4, interface
+- **Choice:** Render paths as a 5-column table (`To learn`, `Average time needed`, `Notes`, `Progress`, `Actions`), merge Notes into `/path` with skill-filtered links, and add in-lesson note-taking while removing redundant per-lesson coach boxes.
+- **Why:** Keeps schedules, lessons, and study notes connected in one streamlined workflow.

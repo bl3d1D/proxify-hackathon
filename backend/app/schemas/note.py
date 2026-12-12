@@ -1,7 +1,13 @@
+import re
 from datetime import datetime
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+_HOST_RE = re.compile(
+    r"^(localhost|(\d{1,3}\.){3}\d{1,3}|([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})$",
+    re.IGNORECASE,
+)
 
 
 class NoteLink(BaseModel):
@@ -15,9 +21,12 @@ class NoteLink(BaseModel):
 
     @model_validator(mode="after")
     def validate_url(self) -> "NoteLink":
+        if any(ch.isspace() for ch in self.url):
+            raise ValueError("Links cannot contain spaces.")
         parsed = urlparse(self.url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise ValueError("Links must start with http:// or https:// and include a domain.")
+        host = parsed.hostname or ""
+        if parsed.scheme not in {"http", "https"} or not host or not _HOST_RE.match(host):
+            raise ValueError("Enter a valid http:// or https:// URL with a real domain.")
         if not self.title:
             self.title = parsed.netloc
         return self

@@ -20,7 +20,6 @@ export class ShellPage {
     { path: '/goal', label: 'Goal' },
     { path: '/path', label: 'Path' },
     { path: '/progress', label: 'Progress' },
-    { path: '/notes', label: 'Notes' },
     { path: '/settings', label: 'Settings' },
   ];
 

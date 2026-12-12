@@ -1,67 +1,109 @@
 <header class="intro">
   <h1>Settings</h1>
   <p>
-    Update your name, weekly hours, email, or password. Skills you already added stay on your
-    goals.
+    View your profile strength across engineering areas, or update your name, weekly hours, email,
+    and password.
   </p>
 </header>
 
-<app-card>
-  <form class="form" (submit)="$event.preventDefault(); save()">
-    <h2>Update name and hours</h2>
-    <app-field
-      label="Full name"
-      autocomplete="name"
-      [maxlength]="120"
-      [value]="displayName()"
-      (changed)="displayName.set($event); error.set(null); notice.set(null)"
-    />
-    <app-field
-      label="Hours each week"
-      type="number"
-      [min]="0.5"
-      [max]="40"
-      [step]="0.5"
-      [value]="hoursPerWeek()"
-      (changed)="onHours($event)"
-    />
+<div class="settings-grid">
+  @if (axes().length > 0) {
+    <app-card class="radar-card">
+      <h2>Profile strength</h2>
+      <p class="radar-hint">Computed from your current skills and proficiency levels.</p>
+      <div class="radar-wrap">
+        <svg class="radar-svg" viewBox="0 0 340 300" role="img" aria-label="Profile strength radar chart">
+          @for (level of gridLevels; track level) {
+            <polygon class="radar-grid" [attr.points]="gridPolygon(level)" />
+          }
+          @for (item of radarVertices(); track item.axis.domain) {
+            <line class="radar-axis" x1="170" y1="150" [attr.x2]="item.outer.x" [attr.y2]="item.outer.y" />
+          }
+          <polygon class="radar-shape" [attr.points]="radarPoints()" />
+          @for (item of radarVertices(); track item.axis.domain) {
+            <circle class="radar-dot" [attr.cx]="item.point.x" [attr.cy]="item.point.y" r="4" />
+            <text
+              class="radar-label"
+              [attr.x]="item.label.x"
+              [attr.y]="item.label.y"
+              text-anchor="middle"
+              dominant-baseline="middle"
+            >
+              {{ item.axis.domain }} ({{ item.axis.score }}%)
+            </text>
+          }
+        </svg>
+      </div>
+      <ul class="domain-list">
+        @for (axis of axes(); track axis.domain) {
+          <li>
+            <span class="domain-name">{{ axis.domain }}</span>
+            <span class="domain-skills">
+              {{ axis.matched_skills.length > 0 ? axis.matched_skills.join(', ') : 'No skills yet' }}
+            </span>
+          </li>
+        }
+      </ul>
+    </app-card>
+  }
 
-    <h2>Update sign-in</h2>
-    <app-field
-      label="Email"
-      type="email"
-      autocomplete="email"
-      [value]="email()"
-      (changed)="email.set($event); error.set(null); notice.set(null)"
-    />
-    <app-field
-      label="Current password"
-      type="password"
-      autocomplete="current-password"
-      placeholder="Required to change email or password"
-      [value]="currentPassword()"
-      (changed)="currentPassword.set($event); error.set(null)"
-    />
-    <app-field
-      label="New password"
-      type="password"
-      autocomplete="new-password"
-      placeholder="Leave blank to keep your password"
-      [value]="newPassword()"
-      (changed)="newPassword.set($event); error.set(null)"
-    />
-    <app-button type="submit" variant="primary" [disabled]="!canSave()">
-      @if (saving()) {
-        <app-spinner label="Saving settings" [compact]="true" />
-      } @else {
-        Save settings
+  <app-card class="edit-card">
+    <form class="form" (submit)="$event.preventDefault(); save()">
+      <h2>Update name and hours</h2>
+      <app-field
+        label="Full name"
+        autocomplete="name"
+        [maxlength]="120"
+        [value]="displayName()"
+        (changed)="displayName.set($event); error.set(null); notice.set(null)"
+      />
+      <app-field
+        label="Hours each week"
+        type="number"
+        [min]="0.5"
+        [max]="40"
+        [step]="0.5"
+        [value]="hoursPerWeek()"
+        (changed)="onHours($event)"
+      />
+
+      <h2>Update sign-in</h2>
+      <app-field
+        label="Email"
+        type="email"
+        autocomplete="email"
+        [value]="email()"
+        (changed)="email.set($event); error.set(null); notice.set(null)"
+      />
+      <app-field
+        label="Current password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Required to change email or password"
+        [value]="currentPassword()"
+        (changed)="currentPassword.set($event); error.set(null)"
+      />
+      <app-field
+        label="New password"
+        type="password"
+        autocomplete="new-password"
+        placeholder="Leave blank to keep your password"
+        [value]="newPassword()"
+        (changed)="newPassword.set($event); error.set(null)"
+      />
+      <app-button type="submit" variant="primary" [disabled]="!canSave()">
+        @if (saving()) {
+          <app-spinner label="Saving settings" [compact]="true" />
+        } @else {
+          Save settings
+        }
+      </app-button>
+      @if (error(); as message) {
+        <app-notice tone="danger">{{ message }}</app-notice>
       }
-    </app-button>
-    @if (error(); as message) {
-      <app-notice tone="danger">{{ message }}</app-notice>
-    }
-    @if (notice(); as message) {
-      <app-notice tone="ok">{{ message }}</app-notice>
-    }
-  </form>
-</app-card>
+      @if (notice(); as message) {
+        <app-notice tone="ok">{{ message }}</app-notice>
+      }
+    </form>
+  </app-card>
+</div>

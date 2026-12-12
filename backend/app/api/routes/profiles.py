@@ -14,6 +14,7 @@ from app.schemas.profile import (
     ProfileSkillCreate,
     ProfileSkillRead,
     ProfileSkillUpdate,
+    ProfileStrengthRead,
     ProfileUpdate,
 )
 from app.services.profile_service import ProfileService
@@ -79,3 +80,12 @@ def update_skill(
 def remove_skill(profile_id: int, row_id: int, service: ServiceDep, user: UserDep) -> Response:
     service.remove_skill(profile_id, user.id, row_id)
     return Response(status_code=204)
+
+
+@router.get("/{profile_id}/strength", response_model=ProfileStrengthRead)
+def profile_strength(
+    profile_id: int,
+    service: ServiceDep,
+    user: UserDep,
+) -> ProfileStrengthRead:
+    return service.strength(profile_id, user.id)

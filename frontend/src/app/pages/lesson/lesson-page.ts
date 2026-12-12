@@ -7,8 +7,12 @@ import { Button } from '../../components/button/button';
 import { Icon } from '../../components/icon/icon';
 import { Spinner } from '../../components/spinner/spinner';
 import { Notice } from '../../components/notice/notice';
-import { CoachResponse, Lesson, Lessons } from '../../services/path/path.models';
+import { StudyNote } from '../../services/note/note.models';
+import { NoteService } from '../../services/note/note.service';
+import { Lesson, Lessons } from '../../services/path/path.models';
 import { PathService } from '../../services/path/path.service';
+import { ProfileService } from '../../services/profile/profile.service';
+import { SessionService } from '../../services/session/session.service';
 
 @Component({
   selector: 'app-lesson-page',
@@ -18,6 +22,9 @@ import { PathService } from '../../services/path/path.service';
 })
 export class LessonPage {
   private readonly paths = inject(PathService);
+  private readonly notesApi = inject(NoteService);
+  private readonly profiles = inject(ProfileService);
+  private readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly ready = signal(false);
@@ -28,19 +35,17 @@ export class LessonPage {
   protected readonly notice = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly question = signal('');
-  protected readonly coachBusy = signal(false);
-  protected readonly coachReply = signal<CoachResponse | null>(null);
-  protected readonly coachError = signal<string | null>(null);
+  protected readonly lessonNotes = signal<StudyNote[]>([]);
+  protected readonly noteDraft = signal('');
+  protected readonly noteLink = signal('');
+  protected readonly noteBusy = signal(false);
+  protected readonly noteError = signal<string | null>(null);
+  protected readonly noteSaved = signal<string | null>(null);
 
   protected readonly lesson = computed(() => {
     const course = this.course();
     return course?.lessons.find((item) => item.number === this.current()) ?? null;
   });
-
-  protected readonly canAsk = computed(
-    () => !this.coachBusy() && this.question().trim().length >= 2 && this.course() !== null,
-  );
 
   protected readonly canCheck = computed(() => {
     const lesson = this.lesson();
@@ -113,8 +118,14 @@ export class LessonPage {
         };
       });
       if (result.step_completed) {
+        const profile = this.session.profile();
+        if (profile) {
+          void firstValueFrom(this.profiles.getProfile(profile.id))
+            .then((updated) => this.session.setProfile(updated))
+            .catch(() => null);
+        }
         this.notice.set(
-          `${lesson.title} is learned. This skill is done. ${result.goal_percent}% completed toward this goal.`,
+          `Course finished! ${course.skill} has been added to your profile. ${result.goal_percent}% completed toward this goal.`,
         );
         return;
       }
@@ -131,32 +142,56 @@ export class LessonPage {
     }
   }
 
-  protected setQuestion(value: string): void {
-    this.question.set(value);
-    this.coachError.set(null);
-  }
-
-  protected async askCoach(simulateFailure = false): Promise<void> {
+  protected async saveLessonNote(): Promise<void> {
     const course = this.course();
-    const prompt = this.question().trim();
-    if (!course || prompt.length < 2 || this.coachBusy()) {
+    const lesson = this.lesson();
+    const text = this.noteDraft().trim();
+    if (!course || !lesson || !text || this.noteBusy()) {
       return;
     }
-    this.coachBusy.set(true);
-    this.coachError.set(null);
+    const rawLink = this.noteLink().trim();
+    const links: Array<{ title: string; url: string }> = [];
+    if (rawLink) {
+      if (/\s/.test(rawLink)) {
+        this.noteError.set('Links cannot contain spaces.');
+        return;
+      }
+      const normalized = /^https?:\/\//i.test(rawLink) ? rawLink : `https://${rawLink}`;
+      try {
+        const parsed = new URL(normalized);
+        const validHost =
+          /^(localhost|(\d{1,3}\.){3}\d{1,3}|([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})$/i.test(
+            parsed.hostname,
+          );
+        if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !validHost) {
+          throw new Error('bad url');
+        }
+        links.push({ title: parsed.hostname, url: parsed.toString() });
+      } catch {
+        this.noteError.set('Enter a valid URL with a domain (for example https://docs.python.org).');
+        return;
+      }
+    }
+    this.noteBusy.set(true);
+    this.noteError.set(null);
+    this.noteSaved.set(null);
     try {
-      const reply = await firstValueFrom(
-        this.paths.coach(course.step_id, {
-          question: prompt,
-          lesson_number: this.current(),
-          simulate_failure: simulateFailure,
+      const created = await firstValueFrom(
+        this.notesApi.create({
+          title: `Lesson ${lesson.number}: ${lesson.title}`.slice(0, 160),
+          content: text,
+          skill_name: course.skill,
+          links,
         }),
       );
-      this.coachReply.set(reply);
+      this.lessonNotes.update((items) => [created, ...items]);
+      this.noteDraft.set('');
+      this.noteLink.set('');
+      this.noteSaved.set('Note saved to your Path study notes.');
     } catch (error) {
-      this.coachError.set(this.detail(error, 'We couldn’t reach the coach right now. Try again.'));
+      this.noteError.set(this.detail(error, 'We couldn’t save your note. Try again.'));
     } finally {
-      this.coachBusy.set(false);
+      this.noteBusy.set(false);
     }
   }
 
@@ -171,6 +206,9 @@ export class LessonPage {
       this.current.set(next.number);
       this.picks.set(next.questions.map(() => -1));
       this.wrong.set([]);
+      void firstValueFrom(this.notesApi.list(course.skill))
+        .then((notes) => this.lessonNotes.set(notes))
+        .catch(() => this.lessonNotes.set([]));
     } catch (error) {
       this.course.set(null);
       this.error.set(this.detail(error, 'We couldn’t open these lessons. Go back and try again.'));

@@ -15,6 +15,7 @@ from app.core.exceptions import (
     ProfileSkillNotFound,
     UnknownCatalogSkill,
 )
+from app.domain.role_skills import compute_profile_strength
 from app.domain.skill_graph import SkillCatalog
 from app.models.profile import Profile, ProfileSkill
 from app.repositories.profile_repository import ProfileRepository
@@ -24,7 +25,9 @@ from app.schemas.profile import (
     ProfileSkillCreate,
     ProfileSkillRead,
     ProfileSkillUpdate,
+    ProfileStrengthRead,
     ProfileUpdate,
+    RadarAxisRead,
 )
 
 
@@ -95,6 +98,30 @@ class ProfileService:
         self._profiles.delete_skill(row)
         profile.updated_at = datetime.now(UTC)
         self._session.flush()
+
+    def strength(self, profile_id: int, user_id: int) -> ProfileStrengthRead:
+        profile = self._require(profile_id, user_id)
+        pairs: list[tuple[str, str]] = []
+        for row in profile.skills:
+            name = (
+                self._catalog.require(row.skill_id).name
+                if row.skill_id is not None
+                else (row.custom_name or "")
+            )
+            if name:
+                pairs.append((name, row.proficiency))
+        axes = compute_profile_strength(pairs)
+        return ProfileStrengthRead(
+            profile_id=profile.id,
+            axes=[
+                RadarAxisRead(
+                    domain=axis.domain,
+                    score=axis.score,
+                    matched_skills=axis.matched_skills,
+                )
+                for axis in axes
+            ],
+        )
 
     def _require(self, profile_id: int, user_id: int) -> Profile:
         profile = self._profiles.get(profile_id)

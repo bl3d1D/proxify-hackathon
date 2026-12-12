@@ -2,49 +2,39 @@
   <app-spinner label="Loading your goals" />
 } @else {
 <header class="intro">
-  @if (drafting()) {
-    <h1>Set a learning goal</h1>
-    <p>
-      Add the skills you use now. Then add the skills you want to learn. Save stores the goal.
-    </p>
-  } @else {
-    <div class="map-head">
-      <div>
-        <h1>Your goals</h1>
-        <p>Each goal shows the skills you use now and the skills you’ll learn.</p>
-      </div>
+  <div class="map-head">
+    <div>
+      <h1>Skills &amp; Goals</h1>
+      <p>Add your current skills anytime as tags, then set goals by role title or specific skills.</p>
+    </div>
+    @if (!drafting()) {
       <app-button variant="primary" (click)="startNewGoal()">
         <app-icon name="plus" size="sm" />
         Add goal
       </app-button>
-    </div>
-  }
+    }
+  </div>
 </header>
 
 @if (notice(); as message) {
   <app-notice tone="ok">{{ message }}</app-notice>
 }
 
-@if (drafting()) {
-  <app-steps
-    [labels]="stepLabels"
-    [current]="step()"
-    [furthest]="reachable()"
-    (chosen)="goTo($event)"
+@if (error(); as message) {
+  <app-notice tone="danger">{{ message }}</app-notice>
+}
+
+<app-card class="skills-card">
+  <h2>Your skills</h2>
+  <p class="hint">Search to add skills to your profile—no goal needed.</p>
+  <app-field
+    label="Add a skill"
+    placeholder="React.js, Java, Docker, PostgreSQL…"
+    [maxlength]="200"
+    [value]="heldQuery()"
+    (changed)="heldQuery.set($event)"
   />
-  @if (step() === 0) {
-  <app-card>
-    <h2>Add skills you use</h2>
-    <p class="hint">
-      Search for a skill you use. Add it from the list, or create it if it isn’t listed.
-    </p>
-    <app-field
-      label="Search skills"
-      placeholder="React.js, Django, Docker…"
-      [maxlength]="200"
-      [value]="heldQuery()"
-      (changed)="heldQuery.set($event)"
-    />
+  @if (heldChoices().length > 0) {
     <ul class="results">
       @for (choice of heldChoices(); track choice.create + ':' + (choice.skillId ?? choice.name)) {
         <li class="result">
@@ -52,7 +42,7 @@
           <app-button
             variant="text"
             [icon]="true"
-            [disabled]="choice.skillId !== null && heldAlready(choice.skillId)"
+            [disabled]="skillBusy() || (choice.skillId !== null && heldAlready(choice.skillId))"
             [label]="
               choice.skillId !== null && heldAlready(choice.skillId)
                 ? choice.name + ' added'
@@ -69,219 +59,135 @@
         </li>
       }
     </ul>
-    <ul class="targets">
-      @for (draft of held(); track $index) {
-        <li>
-          <p class="name">{{ draft.label }}</p>
-          <label>
-            Level
-            <select [value]="draft.proficiency" (change)="setHeldLevel($index, $any($event.target).value)">
-              @for (level of proficiencies; track level) {
-                <option [value]="level" [selected]="level === draft.proficiency">
-                  {{ proficiencyLabel(level) }}
-                </option>
-              }
-            </select>
-          </label>
-          <app-button
-            variant="danger"
-            [icon]="true"
-            [label]="'Remove ' + draft.label"
-            (click)="removeHeld($index)"
-          >
-            <app-icon name="x" />
-          </app-button>
-        </li>
-      } @empty {
-        <li class="empty">No skills yet. Add at least one skill you use.</li>
-      }
-    </ul>
-    <div class="actions">
-      @if (paths().length > 0) {
-        <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
-      }
-      <app-button variant="primary" [disabled]="held().length === 0" (click)="next()">
-        Next
-        <app-icon name="arrow-right" size="sm" />
-      </app-button>
-    </div>
-    @if (held().length === 0) {
-      <p class="hint">Add at least one skill you use. Then you can continue.</p>
+  }
+  <div class="skill-tags">
+    @for (draft of held(); track draft.rowId ?? $index) {
+      <span class="skill-tag">
+        <span class="tag-name">{{ draft.label }}</span>
+        <select
+          class="tag-level"
+          [attr.aria-label]="'Level for ' + draft.label"
+          [value]="draft.proficiency"
+          [disabled]="skillBusy()"
+          (change)="setHeldLevel($index, $any($event.target).value)"
+        >
+          @for (level of proficiencies; track level) {
+            <option [value]="level" [selected]="level === draft.proficiency">
+              {{ proficiencyLabel(level) }}
+            </option>
+          }
+        </select>
+        <button
+          type="button"
+          class="tag-remove"
+          [disabled]="skillBusy()"
+          [attr.aria-label]="'Remove ' + draft.label"
+          (click)="removeHeld($index)"
+        >
+          ×
+        </button>
+      </span>
+    } @empty {
+      <p class="empty">No skills added yet. Search above to add your current skills.</p>
     }
-  </app-card>
-  } @else {
+  </div>
+</app-card>
+
+@if (drafting()) {
   <app-card>
-    <h2>Add skills to learn</h2>
+    <h2>New goal</h2>
     <p class="hint">
-      Search for a new skill, or deepen one you already use (for example React.js from beginner to
-      expert).
+      Enter a role or goal title (for example “Become a DevOps Engineer” or “AI Engineer”). We’ll
+      derive the missing skills from your profile and create your learning path automatically.
     </p>
-    @if (heldToUpskill().length > 0) {
-      <div class="upskill-strip">
-        <p class="strip-title">Upskill what you already use</p>
-        <ul class="strip-list">
-          @for (draft of heldToUpskill(); track draft.skillId ?? draft.label) {
+    <app-field
+      label="Goal or role title"
+      placeholder="Become a DevOps Engineer, AI Engineer, Backend Engineer…"
+      [maxlength]="120"
+      [value]="goalTitleInput()"
+      (changed)="goalTitleInput.set($event)"
+    />
+    <details class="optional-skills">
+      <summary>Optional: add specific skills to this goal</summary>
+      <app-field
+        label="Search skills"
+        placeholder="Vue.js, Golang, Kubernetes…"
+        [maxlength]="200"
+        [value]="goalQuery()"
+        (changed)="goalQuery.set($event)"
+      />
+      @if (goalChoices().length > 0) {
+        <ul class="results">
+          @for (choice of goalChoices(); track choice.create + ':' + (choice.skillId ?? choice.name)) {
+            <li class="result">
+              <span>{{ choice.create ? 'Create “' + choice.name + '”' : choice.name }}</span>
+              <span class="result-actions">
+                <app-button
+                  variant="text"
+                  [icon]="true"
+                  [disabled]="
+                    choice.skillId !== null ? inStack(choice.skillId) : namedTaken(choice.name)
+                  "
+                  [label]="
+                    choice.skillId !== null && inStack(choice.skillId)
+                      ? choice.name + ' is on this goal'
+                      : 'Add ' + choice.name + ' to this goal'
+                  "
+                  (click)="pickGoal(choice, 'stack')"
+                >
+                  @if (choice.skillId !== null && inStack(choice.skillId)) {
+                    <app-icon name="check" />
+                  } @else {
+                    <app-icon name="plus" />
+                  }
+                </app-button>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+      @if (stackTargets().length > 0) {
+        <ul class="targets">
+          @for (target of stackTargets(); track $index) {
             <li>
-              <span>{{ draft.label }} · {{ proficiencyLabel(draft.proficiency) }}</span>
+              <p class="name">{{ target.name }}</p>
+              <label>
+                Level you want
+                <select
+                  [value]="target.required"
+                  (change)="setRequired('stack', $index, $any($event.target).value)"
+                >
+                  @for (level of proficiencies; track level) {
+                    <option [value]="level" [selected]="level === target.required">
+                      {{ proficiencyLabel(level) }}
+                    </option>
+                  }
+                </select>
+              </label>
               <app-button
-                variant="ghost"
-                [disabled]="draftAlreadyTarget(draft)"
-                (click)="upskillDraft(draft, 'expert')"
+                variant="danger"
+                [icon]="true"
+                [label]="'Remove ' + target.name"
+                (click)="removeStack($index)"
               >
-                <app-icon name="arrow-up" size="sm" />
-                {{ draftAlreadyTarget(draft) ? 'Added' : 'Upskill to expert' }}
+                <app-icon name="x" />
               </app-button>
             </li>
           }
         </ul>
-      </div>
-    }
-    <app-field
-      label="Search skills"
-      placeholder="Vue.js, Golang, Kubernetes…"
-      [maxlength]="200"
-      [value]="goalQuery()"
-      (changed)="goalQuery.set($event)"
-    />
-    <ul class="results">
-      @for (choice of goalChoices(); track choice.create + ':' + (choice.skillId ?? choice.name)) {
-        <li class="result">
-          <span>{{ choice.create ? 'Create “' + choice.name + '”' : choice.name }}</span>
-          <span class="result-actions">
-            <app-button
-              variant="text"
-              [icon]="true"
-              [disabled]="
-                choice.skillId !== null ? inStack(choice.skillId) : namedTaken(choice.name)
-              "
-              [label]="
-                choice.skillId !== null && inStack(choice.skillId)
-                  ? choice.name + ' is on this goal'
-                  : 'Add ' + choice.name + ' to this goal'
-              "
-              (click)="pickGoal(choice, 'stack')"
-            >
-              @if (choice.skillId !== null && inStack(choice.skillId)) {
-                <app-icon name="check" />
-              } @else {
-                <app-icon name="plus" />
-              }
-            </app-button>
-            <app-button
-              variant="text"
-              [icon]="true"
-              [disabled]="
-                choice.skillId !== null
-                  ? inExtra(choice.skillId) || inStack(choice.skillId)
-                  : namedTaken(choice.name)
-              "
-              [label]="
-                choice.skillId !== null && inExtra(choice.skillId)
-                  ? choice.name + ' saved for later'
-                  : 'Learn ' + choice.name + ' later'
-              "
-              (click)="pickGoal(choice, 'extra')"
-            >
-              <app-icon name="bookmark" />
-            </app-button>
-          </span>
-        </li>
       }
-    </ul>
-    <ul class="targets">
-      @for (target of stackTargets(); track $index) {
-        <li>
-          <p class="name">{{ target.name }}</p>
-          <label>
-            Level you want
-            <select
-              [value]="target.required"
-              (change)="setRequired('stack', $index, $any($event.target).value)"
-            >
-              @for (level of proficiencies; track level) {
-                <option [value]="level" [selected]="level === target.required">
-                  {{ proficiencyLabel(level) }}
-                </option>
-              }
-            </select>
-          </label>
-          <app-button
-            variant="danger"
-            [icon]="true"
-            [label]="'Remove ' + target.name"
-            (click)="removeStack($index)"
-          >
-            <app-icon name="x" />
-          </app-button>
-        </li>
-      } @empty {
-        <li class="empty">Add at least one skill you want to learn.</li>
-      }
-    </ul>
-
-    <h2>Add skills for later</h2>
-    <p class="hint">
-      These aren’t required for the goal. They’re skills you may want to learn alongside it.
-    </p>
-    <ul class="targets">
-      @for (target of extraTargets(); track $index) {
-        <li>
-          <p class="name">{{ target.name }}</p>
-          <label>
-            Level you want
-            <select
-              [value]="target.required"
-              (change)="setRequired('extra', $index, $any($event.target).value)"
-            >
-              @for (level of proficiencies; track level) {
-                <option [value]="level" [selected]="level === target.required">
-                  {{ proficiencyLabel(level) }}
-                </option>
-              }
-            </select>
-          </label>
-          <app-button
-            variant="danger"
-            [icon]="true"
-            [label]="'Remove ' + target.name"
-            (click)="removeExtra($index)"
-          >
-            <app-icon name="x" />
-          </app-button>
-        </li>
-      } @empty {
-        <li class="empty">No extra skills yet.</li>
-      }
-    </ul>
-
+    </details>
     <div class="actions">
-      <app-button variant="ghost" (click)="goTo(0)">
-        <app-icon name="arrow-left" size="sm" />
-        Back
-      </app-button>
-      @if (paths().length > 0) {
-        <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
-      }
+      <app-button variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</app-button>
       <app-button variant="primary" [disabled]="!canSave()" (click)="save()">
         @if (busy()) {
           <app-spinner label="Saving" [compact]="true" />
         } @else {
-          Save
+          Save goal &amp; create path
         }
       </app-button>
     </div>
-    @if (!canSave() && !busy()) {
-      <p class="hint">Add at least one skill you want to learn, then save.</p>
-    }
-    @if (error(); as message) {
-      <app-notice tone="danger">{{ message }}</app-notice>
-    }
   </app-card>
-  }
-}
-
-@if (ready() && drafting() && step() === 0 && error(); as message) {
-  <app-notice tone="danger">{{ message }}</app-notice>
 }
 
 @if (!drafting()) {

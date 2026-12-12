@@ -65,3 +65,14 @@ class ProfileRead(BaseModel):
     display_name: str
     weekly_minutes: int
     skills: list[ProfileSkillRead]
+
+
+class RadarAxisRead(BaseModel):
+    domain: str
+    score: int
+    matched_skills: list[str]
+
+
+class ProfileStrengthRead(BaseModel):
+    profile_id: int
+    axes: list[RadarAxisRead]

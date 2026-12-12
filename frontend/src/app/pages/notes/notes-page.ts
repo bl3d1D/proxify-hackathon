@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Button } from '../../components/button/button';
@@ -23,6 +23,8 @@ export class NotesPage {
   private readonly notesApi = inject(NoteService);
   protected readonly session = inject(SessionService);
 
+  readonly filterSkill = input<string>('');
+
   protected readonly ready = signal(false);
   protected readonly busy = signal(false);
   protected readonly notes = signal<StudyNote[]>([]);
@@ -45,6 +47,14 @@ export class NotesPage {
   );
 
   constructor() {
+    effect(() => {
+      const skill = this.filterSkill().trim();
+      if (skill) {
+        this.query.set(skill);
+        this.editing.set(false);
+        void this.load();
+      }
+    });
     void this.load();
   }
 
@@ -89,15 +99,23 @@ export class NotesPage {
       this.linkError.set('Enter a link starting with https:// or http://.');
       return;
     }
+    if (/\s/.test(rawUrl)) {
+      this.linkError.set('Links cannot contain spaces.');
+      return;
+    }
     const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
     let parsed: URL;
     try {
       parsed = new URL(normalized);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        throw new Error('bad protocol');
+      const validHost =
+        /^(localhost|(\d{1,3}\.){3}\d{1,3}|([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})$/i.test(
+          parsed.hostname,
+        );
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !validHost) {
+        throw new Error('bad url');
       }
     } catch {
-      this.linkError.set('Enter a valid web address starting with https:// or http://.');
+      this.linkError.set('Enter a valid URL with a domain (for example https://react.dev/learn).');
       return;
     }
     const label = this.linkTitle().trim() || parsed.hostname;

@@ -77,7 +77,7 @@
               type="url"
               maxlength="1000"
               [value]="linkUrl()"
-              (input)="linkUrl.set($any($event.target).value)"
+              (input)="linkUrl.set($any($event.target).value); linkError.set(null)"
               (keydown.enter)="$event.preventDefault(); addLink()"
               placeholder="https://react.dev/learn"
             />
