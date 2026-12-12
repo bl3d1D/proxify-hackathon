@@ -17,9 +17,16 @@ import {
   GoalSkillWrite,
   StartingSkill,
   StartingSkillWrite,
+  UpskillSuggestion,
 } from '../../services/goal/goal.models';
 import { GoalService } from '../../services/goal/goal.service';
-import { CatalogSkill, PROFICIENCIES, Proficiency } from '../../services/profile/profile.models';
+import {
+  CatalogSkill,
+  nextProficiency,
+  PROFICIENCIES,
+  Proficiency,
+  proficiencyLabel,
+} from '../../services/profile/profile.models';
 import { SessionService } from '../../services/session/session.service';
 
 interface HeldDraft {
@@ -62,9 +69,12 @@ export class GoalPage {
 
   protected readonly stepLabels = ['Skills you use', 'Skills to learn'];
   protected readonly proficiencies = PROFICIENCIES;
+  protected readonly proficiencyLabel = proficiencyLabel;
   protected readonly ready = signal(false);
   protected readonly drafting = signal(false);
   protected readonly paths = signal<SavedPath[]>([]);
+  protected readonly upskills = signal<UpskillSuggestion[]>([]);
+  protected readonly upskillTargets = signal<Record<string, Proficiency>>({});
   protected readonly step = signal(0);
   protected readonly furthest = signal(0);
   protected readonly heldQuery = signal('');
@@ -79,6 +89,9 @@ export class GoalPage {
 
   protected readonly heldChoices = computed(() => this.choices(this.heldQuery()));
   protected readonly goalChoices = computed(() => this.choices(this.goalQuery()));
+  protected readonly heldToUpskill = computed(() =>
+    this.held().filter((draft) => draft.proficiency !== 'expert'),
+  );
 
   protected readonly canSave = computed(
     () => !this.busy() && this.session.profile() !== null && this.stackTargets().length > 0,
@@ -269,11 +282,14 @@ export class GoalPage {
       this.error.set('That skill is already on this goal.');
       return;
     }
+    const existingHeld = this.held().find(
+      (draft) => draft.customName?.toLowerCase() === label.toLowerCase(),
+    );
     const target: TargetDraft = {
       skillId: null,
       customName: label,
       name: label,
-      required: 'beginner',
+      required: existingHeld ? nextProficiency(existingHeld.proficiency) : 'beginner',
     };
     if (list === 'stack') {
       this.stackTargets.update((targets) => [...targets, target]);
@@ -282,6 +298,109 @@ export class GoalPage {
     }
     this.goalQuery.set('');
     this.markEdited();
+  }
+
+  protected upskillDraft(draft: HeldDraft, targetLevel: Proficiency = 'expert'): void {
+    const already =
+      draft.skillId !== null
+        ? this.inStack(draft.skillId)
+        : this.namedTaken(draft.customName ?? draft.label);
+    if (already) {
+      return;
+    }
+    if (draft.skillId !== null) {
+      this.extraTargets.update((targets) => targets.filter((item) => item.skillId !== draft.skillId));
+    }
+    this.stackTargets.update((targets) => [
+      ...targets,
+      {
+        skillId: draft.skillId,
+        customName: draft.customName,
+        name: draft.label,
+        required: targetLevel,
+      },
+    ]);
+    this.markEdited();
+  }
+
+  protected draftAlreadyTarget(draft: HeldDraft): boolean {
+    if (draft.skillId !== null) {
+      return this.inStack(draft.skillId);
+    }
+    return this.namedTaken(draft.customName ?? draft.label);
+  }
+
+  protected upskillKey(suggestion: UpskillSuggestion): string {
+    return suggestion.skill_id !== null
+      ? `catalog:${suggestion.skill_id}`
+      : `custom:${suggestion.name.toLowerCase()}`;
+  }
+
+  protected higherLevels(current: Proficiency): Proficiency[] {
+    const index = PROFICIENCIES.indexOf(current);
+    return PROFICIENCIES.slice(index + 1);
+  }
+
+  protected selectedUpskillTarget(suggestion: UpskillSuggestion): Proficiency {
+    const chosen = this.upskillTargets()[this.upskillKey(suggestion)];
+    return chosen ?? suggestion.target_proficiency;
+  }
+
+  protected setUpskillTarget(suggestion: UpskillSuggestion, value: Proficiency): void {
+    const key = this.upskillKey(suggestion);
+    this.upskillTargets.update((current) => ({ ...current, [key]: value }));
+  }
+
+  protected async createUpskillGoal(suggestion: UpskillSuggestion): Promise<void> {
+    const profileId = this.session.profile()?.id;
+    if (profileId === undefined || this.busy()) {
+      return;
+    }
+    const targetLevel = this.selectedUpskillTarget(suggestion);
+    this.busy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      const kind: GoalKind = suggestion.skill_id !== null ? 'stack' : 'project';
+      const created = await firstValueFrom(
+        this.goals.create(profileId, {
+          title: `Upskill ${suggestion.name} to ${targetLevel}`.slice(0, 120),
+          kind,
+          description: `Level up ${suggestion.name} from ${suggestion.current_proficiency} to ${targetLevel}.`,
+          skills: [
+            {
+              skill_id: suggestion.skill_id,
+              custom_name: suggestion.custom_name,
+              required_proficiency: targetLevel,
+            },
+          ],
+          starting_skills: [
+            {
+              skill_id: suggestion.skill_id,
+              custom_name: suggestion.custom_name,
+              proficiency: suggestion.current_proficiency,
+            },
+          ],
+        }),
+      );
+      const analysis = await firstValueFrom(this.goals.analyze(created.id));
+      this.paths.update((paths) => [
+        ...paths,
+        {
+          title: created.title,
+          starts: this.startsFrom(created.starting_skills),
+          analysis,
+        },
+      ]);
+      await this.refreshUpskills(profileId);
+      this.notice.set(
+        `Added upskill goal for ${suggestion.name} (${suggestion.current_proficiency} to ${targetLevel}).`,
+      );
+    } catch (error) {
+      this.error.set(this.readError(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected namedTaken(name: string): boolean {
@@ -324,6 +443,7 @@ export class GoalPage {
     try {
       const saved = await this.saveGoal(profileId);
       this.paths.update((paths) => [...paths, saved]);
+      await this.refreshUpskills(profileId);
       this.drafting.set(false);
       this.edited.set(false);
       this.notice.set('Goal saved. It starts from the skills you use now.');
@@ -359,6 +479,10 @@ export class GoalPage {
     return [...path.analysis.missing, ...path.analysis.refresh].map((item) => ({
       key: item.skill_id === null ? `custom:${item.name}` : String(item.skill_id),
       name: item.name,
+      level:
+        item.transfer === 'refresh' && item.held_proficiency && item.required_proficiency
+          ? `${item.held_proficiency} to ${item.required_proficiency}`
+          : undefined,
       kind: this.transferLabel(item.transfer),
       reason: item.reason,
       skillId: item.skill_id,
@@ -418,7 +542,11 @@ export class GoalPage {
   }
 
   private toTarget(skill: CatalogSkill): TargetDraft {
-    return { skillId: skill.id, customName: null, name: skill.name, required: 'beginner' };
+    const existingHeld = this.held().find((draft) => draft.skillId === skill.id);
+    const required: Proficiency = existingHeld
+      ? nextProficiency(existingHeld.proficiency)
+      : 'beginner';
+    return { skillId: skill.id, customName: null, name: skill.name, required };
   }
 
   private goalSkillWrites(): GoalSkillWrite[] {
@@ -438,13 +566,27 @@ export class GoalPage {
   }
 
   private startsFrom(skills: StartingSkill[]): MapSkill[] {
-    return skills.map((skill) => ({ name: skill.name }));
+    return skills.map((skill) => ({ name: `${skill.name} (${skill.proficiency})` }));
   }
 
   private goalTitle(): string {
-    const names = this.stackTargets().map((target) => target.name);
-    if (names.length <= 1) {
-      return `Learn ${names[0] ?? 'a new skill'}`.slice(0, 120);
+    const targets = this.stackTargets();
+    if (targets.length === 1) {
+      const only = targets[0];
+      const alreadyHeld = this.held().some(
+        (draft) =>
+          (only.skillId !== null && draft.skillId === only.skillId) ||
+          (only.customName !== null &&
+            draft.customName?.toLowerCase() === only.customName.toLowerCase()),
+      );
+      if (alreadyHeld) {
+        return `Upskill ${only.name} to ${only.required}`.slice(0, 120);
+      }
+      return `Learn ${only.name}`.slice(0, 120);
+    }
+    const names = targets.map((target) => target.name);
+    if (names.length === 0) {
+      return 'Learn a new skill';
     }
     return `Learn ${names[0]} and ${names.length - 1} more`.slice(0, 120);
   }
@@ -468,6 +610,15 @@ export class GoalPage {
     };
   }
 
+  private async refreshUpskills(profileId: number): Promise<void> {
+    try {
+      const check = await firstValueFrom(this.goals.upskillCheck(profileId));
+      this.upskills.set(check.suggestions);
+    } catch {
+      this.upskills.set([]);
+    }
+  }
+
   private async load(): Promise<void> {
     const profileId = this.session.profile()?.id;
     if (profileId === undefined) {
@@ -476,7 +627,13 @@ export class GoalPage {
       return;
     }
     try {
-      const goals = await firstValueFrom(this.goals.list(profileId));
+      const [goals, check] = await Promise.all([
+        firstValueFrom(this.goals.list(profileId)),
+        firstValueFrom(this.goals.upskillCheck(profileId)).catch(() => null),
+      ]);
+      if (check) {
+        this.upskills.set(check.suggestions);
+      }
       const saved: SavedPath[] = [];
       for (const goal of goals) {
         try {

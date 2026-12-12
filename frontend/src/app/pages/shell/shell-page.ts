@@ -8,7 +8,7 @@ import { SessionService } from '../../services/session/session.service';
 
 @Component({
   selector: 'app-shell-page',
-  imports: [RouterOutlet, Sidebar, Spinner, CareerChat],
+  imports: [CareerChat, RouterOutlet, Sidebar, Spinner],
   templateUrl: './shell-page.html',
   styleUrl: './shell-page.css',
 })
@@ -20,6 +20,7 @@ export class ShellPage {
     { path: '/goal', label: 'Goal' },
     { path: '/path', label: 'Path' },
     { path: '/progress', label: 'Progress' },
+    { path: '/notes', label: 'Notes' },
     { path: '/settings', label: 'Settings' },
   ];
 

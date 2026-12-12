@@ -2,6 +2,31 @@ export type Proficiency = 'beginner' | 'intermediate' | 'advanced' | 'expert';
 
 export const PROFICIENCIES: Proficiency[] = ['beginner', 'intermediate', 'advanced', 'expert'];
 
+export function proficiencyLabel(level: string): string {
+  switch (level) {
+    case 'beginner':
+      return 'Beginner (junior)';
+    case 'intermediate':
+      return 'Intermediate (mid)';
+    case 'advanced':
+      return 'Advanced (senior)';
+    case 'expert':
+      return 'Expert';
+    default:
+      return level;
+  }
+}
+
+export function nextProficiency(level: Proficiency): Proficiency {
+  if (level === 'beginner') {
+    return 'intermediate';
+  }
+  if (level === 'intermediate') {
+    return 'advanced';
+  }
+  return 'expert';
+}
+
 export interface CatalogSkill {
   id: number;
   name: string;

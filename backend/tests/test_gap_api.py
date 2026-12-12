@@ -249,3 +249,35 @@ def test_remove_custom_skill_from_gap_analysis(client: TestClient) -> None:
     )
     assert removed.status_code == 200
     assert [item["name"] for item in removed.json()["missing"]] == ["Python"]
+
+
+def test_upskill_check_detects_skills_below_expert(client: TestClient) -> None:
+    profile = _create(client, "Upskill Dev")
+    headers = _headers(str(profile["access_token"]))
+    goal = client.post(
+        f"/api/profiles/{profile['id']}/goals",
+        headers=headers,
+        json={
+            "title": "Learn Django",
+            "kind": "stack",
+            "skills": [{"skill_id": 57, "required_proficiency": "beginner"}],
+            "starting_skills": [
+                {"skill_id": 9, "proficiency": "beginner"},
+                {"skill_id": 7, "proficiency": "expert"},
+            ],
+        },
+    )
+    assert goal.status_code == 201
+
+    check = client.get(f"/api/profiles/{profile['id']}/upskill-check", headers=headers)
+    assert check.status_code == 200
+    body = check.json()
+    assert body["checked_skills"] == 2
+    assert len(body["suggestions"]) == 1
+    react = body["suggestions"][0]
+    assert react["name"] == "React.js"
+    assert react["current_proficiency"] == "beginner"
+    assert react["next_proficiency"] == "intermediate"
+    assert react["target_proficiency"] == "expert"
+    assert react["levels_to_expert"] == 3
+    assert react["has_active_goal"] is False

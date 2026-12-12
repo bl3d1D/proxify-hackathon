@@ -69,3 +69,21 @@ export interface GapAnalysis {
   skip: GapItem[];
   unrelated: GapItem[];
 }
+
+export interface UpskillSuggestion {
+  skill_id: number | null;
+  custom_name: string | null;
+  name: string;
+  current_proficiency: Proficiency;
+  next_proficiency: Proficiency;
+  target_proficiency: Proficiency;
+  levels_to_expert: number;
+  has_active_goal: boolean;
+  reason: string;
+}
+
+export interface UpskillCheck {
+  profile_id: number;
+  checked_skills: number;
+  suggestions: UpskillSuggestion[];
+}

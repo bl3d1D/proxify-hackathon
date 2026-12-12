@@ -8,7 +8,7 @@ from app.api.routes.auth import get_current_user
 from app.core.database import get_session
 from app.domain.skill_graph import SkillCatalog
 from app.models.user import User
-from app.schemas.goal import GapAnalysisRead, GoalCreate, GoalRead
+from app.schemas.goal import GapAnalysisRead, GoalCreate, GoalRead, UpskillCheckRead
 from app.services.gap_service import GapService
 
 router = APIRouter(prefix="/api", tags=["goals"])
@@ -23,6 +23,11 @@ def get_gap_service(session: SessionDep, catalog: CatalogDep) -> GapService:
 
 
 ServiceDep = Annotated[GapService, Depends(get_gap_service)]
+
+
+@router.get("/profiles/{profile_id}/upskill-check", response_model=UpskillCheckRead)
+def upskill_check(profile_id: int, service: ServiceDep, user: UserDep) -> UpskillCheckRead:
+    return service.upskill_check(profile_id, user.id)
 
 
 @router.get("/profiles/{profile_id}/goals", response_model=list[GoalRead])

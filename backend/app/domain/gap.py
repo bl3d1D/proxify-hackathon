@@ -10,6 +10,13 @@ from dataclasses import dataclass
 from app.domain.skill_graph import CatalogSkill, SkillCatalog
 
 _RANK = {"beginner": 0, "intermediate": 1, "advanced": 2, "expert": 3}
+LEVEL_ORDER = ("beginner", "intermediate", "advanced", "expert")
+LEVEL_DISPLAY = {
+    "beginner": "beginner (junior)",
+    "intermediate": "intermediate (mid)",
+    "advanced": "advanced (senior)",
+    "expert": "expert",
+}
 
 SKIP = "skip"
 REFRESH = "refresh"
@@ -53,6 +60,94 @@ class GapEntry:
     required_proficiency: str | None = None
     held_proficiency: str | None = None
     origin: str = "graph"
+
+
+@dataclass(frozen=True, slots=True)
+class UpskillSuggestion:
+    skill_id: int | None
+    custom_name: str | None
+    name: str
+    current_proficiency: str
+    next_proficiency: str
+    target_proficiency: str
+    levels_to_expert: int
+    has_active_goal: bool
+    reason: str
+
+
+def check_upskill_opportunities(
+    catalog: SkillCatalog,
+    held: tuple[HeldSkill, ...],
+    active_targets: tuple[GoalTarget, ...] = (),
+) -> tuple[UpskillSuggestion, ...]:
+    """Identify held skills below expert that could benefit from upskilling."""
+
+    best_held: dict[tuple[str, int | str], tuple[HeldSkill, str]] = {}
+    for skill in held:
+        if skill.skill_id is not None:
+            key: tuple[str, int | str] = ("catalog", skill.skill_id)
+            name = catalog.require(skill.skill_id).name
+        else:
+            cleaned = (skill.custom_name or "").strip()
+            if not cleaned:
+                continue
+            key = ("custom", cleaned.casefold())
+            name = cleaned
+        existing = best_held.get(key)
+        if existing is None or _RANK[skill.proficiency] > _RANK[existing[0].proficiency]:
+            best_held[key] = (skill, name)
+
+    best_targets: dict[tuple[str, int | str], int] = {}
+    for target in active_targets:
+        if target.skill_id is not None:
+            tkey: tuple[str, int | str] = ("catalog", target.skill_id)
+        else:
+            cleaned = (target.custom_name or "").strip()
+            if not cleaned:
+                continue
+            tkey = ("custom", cleaned.casefold())
+        rank = _RANK[target.required_proficiency]
+        if tkey not in best_targets or rank > best_targets[tkey]:
+            best_targets[tkey] = rank
+
+    suggestions: list[UpskillSuggestion] = []
+    for key, (skill, name) in best_held.items():
+        current_rank = _RANK[skill.proficiency]
+        if current_rank >= _RANK["expert"]:
+            continue
+        next_level = LEVEL_ORDER[current_rank + 1]
+        levels_to_expert = _RANK["expert"] - current_rank
+        target_rank = best_targets.get(key)
+        has_active_goal = target_rank is not None and target_rank > current_rank
+        current_label = LEVEL_DISPLAY[skill.proficiency]
+        next_label = LEVEL_DISPLAY[next_level]
+        if next_level == "expert":
+            reason = (
+                f"You use {name} at an {current_label} level. "
+                "Upskill to expert to master architecture, performance, and edge cases."
+            )
+        else:
+            article = "an" if current_label[:1].lower() in "aeiou" else "a"
+            reason = (
+                f"You use {name} at {article} {current_label} level. "
+                f"Upskill toward {next_label} or expert to deepen what you already use."
+            )
+        suggestions.append(
+            UpskillSuggestion(
+                skill_id=skill.skill_id,
+                custom_name=None if skill.skill_id is not None else name,
+                name=name,
+                current_proficiency=skill.proficiency,
+                next_proficiency=next_level,
+                target_proficiency="expert",
+                levels_to_expert=levels_to_expert,
+                has_active_goal=has_active_goal,
+                reason=reason,
+            )
+        )
+
+    suggestions.sort(key=lambda item: (-item.levels_to_expert, item.name.casefold()))
+    return tuple(suggestions)
 
 
 def analyze(

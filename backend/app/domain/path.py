@@ -19,6 +19,7 @@ _LEVEL_MINUTES = {
     "advanced": 210,
     "expert": 270,
 }
+_LEVEL_RANK = {"beginner": 0, "intermediate": 1, "advanced": 2, "expert": 3}
 
 
 class PathOrderError(Exception):
@@ -39,13 +40,21 @@ class StepDraft:
     reason: str
     required_proficiency: str | None
     included: bool
+    held_proficiency: str | None = None
 
 
-def estimate_minutes(transfer: str, required: str | None) -> int:
+def estimate_minutes(
+    transfer: str,
+    required: str | None,
+    held: str | None = None,
+) -> int:
     if transfer == PREREQUISITE:
         return _LEVEL_MINUTES["beginner"]
     level = _LEVEL_MINUTES.get(required or "beginner", _LEVEL_MINUTES["beginner"])
     if transfer == REFRESH:
+        if held is not None and held in _LEVEL_RANK:
+            jump = max(1, _LEVEL_RANK.get(required or "beginner", 0) - _LEVEL_RANK[held])
+            return {1: 90, 2: 150, 3: 210}.get(jump, 210)
         return max(30, level // 2)
     return level
 

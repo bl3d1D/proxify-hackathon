@@ -61,5 +61,10 @@ describe('GoalService', () => {
     const removedCustom = http.expectOne('/api/gap-analyses/8/custom-skills?name=HTMX');
     expect(removedCustom.request.method).toBe('DELETE');
     removedCustom.flush({ id: 8, missing: [] });
+
+    service.upskillCheck(4).subscribe();
+    const check = http.expectOne('/api/profiles/4/upskill-check');
+    expect(check.request.method).toBe('GET');
+    check.flush({ profile_id: 4, checked_skills: 1, suggestions: [] });
   });
 });

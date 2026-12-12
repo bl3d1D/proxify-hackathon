@@ -3,12 +3,19 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { GapAnalysis, Goal, GoalWrite } from './goal.models';
+import { GapAnalysis, Goal, GoalWrite, UpskillCheck } from './goal.models';
 
 @Injectable({ providedIn: 'root' })
 export class GoalService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+
+  upskillCheck(profileId: number): Observable<UpskillCheck> {
+    return this.http.get<UpskillCheck>(
+      `/api/profiles/${profileId}/upskill-check`,
+      this.options(),
+    );
+  }
 
   list(profileId: number): Observable<Goal[]> {
     return this.http.get<Goal[]>(`/api/profiles/${profileId}/goals`, this.options());

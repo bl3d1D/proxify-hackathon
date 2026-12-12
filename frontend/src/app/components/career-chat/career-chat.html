@@ -1,51 +1,63 @@
-@if (open()) {
-  <section
-    class="chat-panel"
-    role="dialog"
-    aria-label="Career coach chat"
-  >
-    <header class="chat-header">
-      <div>
-        <h2 class="chat-title">Career Coach</h2>
-        <p class="chat-subtitle">{{ subtitle() }}</p>
-      </div>
-      <div class="chat-header-actions">
-        @if (messages().length > 0) {
-          <button
-            type="button"
-            class="icon-btn"
-            (click)="clear()"
-            [disabled]="busy()"
-            title="Start a new chat"
-          >
-            New
-          </button>
-        }
-        <button
-          type="button"
-          class="icon-btn"
-          (click)="close()"
-          aria-label="Close career coach"
-        >
-          ✕
-        </button>
-      </div>
-    </header>
+<button
+  type="button"
+  class="fab"
+  [attr.aria-expanded]="open()"
+  aria-controls="career-chat-drawer"
+  (click)="toggle()"
+>
+  <app-icon name="chat" size="sm" />
+  <span>Career chat</span>
+</button>
 
-    <div class="chat-thread" #thread>
+@if (open()) {
+  <div class="backdrop" (click)="close()" aria-hidden="true"></div>
+}
+
+<aside
+  id="career-chat-drawer"
+  class="drawer"
+  [class.open]="open()"
+  role="dialog"
+  aria-label="Career path chat"
+  [attr.aria-hidden]="!open()"
+>
+  <header class="drawer-head">
+    <div class="drawer-title">
+      <h2>Career Coach</h2>
+      <p class="drawer-meta">Discuss career paths, roles, and upskilling</p>
+    </div>
+    <div class="drawer-controls">
+      @if (messages().length > 0) {
+        <app-button variant="ghost" [disabled]="sending()" (click)="clearHistory()">
+          Clear
+        </app-button>
+      }
+      <app-button variant="text" [icon]="true" label="Close career chat" (click)="close()">
+        <app-icon name="x" />
+      </app-button>
+    </div>
+  </header>
+
+  <div class="thread" #thread>
+    @if (loading()) {
+      <div class="loading-box">
+        <app-spinner label="Loading conversation" />
+      </div>
+    } @else {
       @if (messages().length === 0) {
         <div class="welcome">
-          <p class="welcome-title">Ask about your career path</p>
-          <p class="welcome-copy">
-            I can see your current skills, saved goals, learning path, and weekly hours to help you
-            plan next steps.
+          <p class="welcome-title">Plan your next career move</p>
+          <p class="welcome-body">
+            Ask about role transitions, whether to deepen a skill you already use, or what to learn
+            next based on your saved goals.
           </p>
-          <div class="prompt-list">
-            @for (prompt of prompts; track prompt) {
+          <div class="starters">
+            @for (prompt of starters; track prompt) {
               <button
                 type="button"
-                class="prompt-chip"
-                (click)="usePrompt(prompt)"
+                class="starter"
+                [disabled]="sending()"
+                (click)="useStarter(prompt)"
               >
                 {{ prompt }}
               </button>
@@ -53,58 +65,51 @@
           </div>
         </div>
       } @else {
-        @for (msg of messages(); track $index) {
-          <div class="bubble" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
-            @if (msg.role === 'assistant') {
-              <p class="meta">Career Coach</p>
-            }
-            <p class="body">{{ msg.content }}</p>
-          </div>
-        }
+        <ol class="messages">
+          @for (item of messages(); track item.id) {
+            <li class="bubble" [class.user]="item.role === 'user'">
+              <p class="bubble-meta">
+                @if (item.role === 'user') {
+                  You
+                } @else {
+                  Career Coach
+                }
+                @if (item.created_at) {
+                  · {{ whenLabel(item.created_at) }}
+                }
+              </p>
+              <p class="bubble-text">{{ item.content }}</p>
+            </li>
+          }
+        </ol>
       }
-
-      @if (busy()) {
-        <div class="bubble assistant thinking">
-          <p class="body">Thinking through your career context…</p>
+      @if (sending()) {
+        <div class="thinking">
+          <app-spinner label="Thinking" [compact]="true" />
+          <span>Thinking through your career options…</span>
         </div>
       }
-    </div>
-
-    @if (error(); as message) {
-      <p class="chat-error" role="alert">{{ message }}</p>
     }
+  </div>
 
-    <form class="chat-composer" (submit)="$event.preventDefault(); send()">
-      <label class="sr-only" for="career-chat-input">Message your career coach</label>
-      <textarea
-        id="career-chat-input"
-        rows="2"
-        [value]="draft()"
-        (input)="setDraft($any($event.target).value)"
-        (keydown)="onKeydown($event)"
-        placeholder="Ask about your career path, pacing, or next skill…"
-      ></textarea>
-      <button type="submit" class="send-btn" [disabled]="!canSend()">Send</button>
-    </form>
-  </section>
-}
-
-<button
-  type="button"
-  class="fab"
-  (click)="toggle()"
-  [attr.aria-expanded]="open()"
-  aria-label="Open career coach chat"
->
-  <svg viewBox="0 0 24 24" aria-hidden="true" class="fab-icon">
-    <path
-      d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H9l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5v-8Z"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.9"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-  </svg>
-  <span>Career Coach</span>
-</button>
+  <footer class="composer">
+    @if (error(); as message) {
+      <app-notice tone="danger">{{ message }}</app-notice>
+    }
+    <label class="sr-only" for="career-chat-input">Ask about your career path</label>
+    <textarea
+      id="career-chat-input"
+      rows="2"
+      [value]="draft()"
+      (input)="setDraft($any($event.target).value)"
+      (keydown)="onComposerKeydown($event)"
+      placeholder="Ask about career paths, upskilling React from junior to expert, or role transitions…"
+    ></textarea>
+    <div class="composer-actions">
+      <app-button variant="primary" [disabled]="!canSend()" (click)="send(false)">
+        <app-icon name="send" size="sm" />
+        Send
+      </app-button>
+    </div>
+  </footer>
+</aside>

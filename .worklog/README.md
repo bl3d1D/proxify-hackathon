@@ -150,21 +150,26 @@ Key decisions that shaped Metamorphosis AI, linked to commits with `Decision: D#
 - **Why:** Fulfills core agent capability with zero vendor lock-in while guaranteeing offline reliability and verifiable failure handling.
 
 ### D28. Fix custom-skill removal, local timezone, and add CI/Makefile workflows
-- **When:** day 3, architecture
+- **When:** day 3, architecture | **Commits:** `d1e97ca`
 - **Choice:** Add `DELETE /api/gap-analyses/{id}/custom-skills` and wire remove buttons for custom stops, replace hardcoded `Europe/Tirane` dates with local browser timezone, and add root `Makefile` + GitHub Actions CI enforcing tests, lint, build, and `< 200` worklog lines.
 - **Why:** Closes real UX bugs and ensures repeatable verification on every push.
 
-### D29. Add floating Career Coach chat with web search and behavioral evals
-- **When:** day 4, agent
-- **Choice:** Add `POST /api/agent/chat` with multi-turn history, full user career context, DuckDuckGo web search (`WebSearchClient`), reply eval guard (`_eval_career_reply`), `test_agent_evals.py`, and a persistent floating `CareerChat` drawer in `ShellPage`.
-- **Why:** Lets learners discuss their career path from any signed-in page with grounded, up-to-date answers while preventing robotic echoes and off-spec replies.
+### D29. Persist career chat and study notes per account, and compute skill-level upskilling in Python
+- **When:** day 3, architecture | **Commits:** `4840fb0`, `812680a`, `039bc3b`
+- **Choice:** Add SQLite tables (`career_messages`, `study_notes`) via migration `0009` with account-scoped APIs, validated `http/https` note links, multi-turn `AgentService.career_chat` with deterministic fallback, and a Python `upskill-check` endpoint plus level-jump duration scaling for upskilling held skills (such as React beginner to expert).
+- **Why:** Keeps all career-context assembly, link safety, and proficiency-gap logic in Python while giving learners a persistent career mentor, study library, and clear upskilling paths.
 
-### D30. Keep fallback behavior and model internals invisible in the UI
+### D30. Add web search context and behavioral evals to Career Coach
+- **When:** day 4, agent
+- **Choice:** Add DuckDuckGo web search (`WebSearchClient`), greeting/acknowledgement handling, a reply eval guard (`_eval_career_reply`), and behavioral eval tests (`test_agent_evals.py`) to `AgentService.career_chat`.
+- **Why:** Grounds career replies in live web context while preventing robotic echoes and off-spec replies.
+
+### D31. Keep fallback behavior and model internals invisible in the UI
 - **When:** day 4, interface
 - **Choice:** Remove model names, `Ollama`/`.env` hints, critic diagnostics, and fallback/test buttons from the UI while keeping deterministic fallback silent behind the scenes.
 - **Why:** Keeps the interface focused on the learner rather than backend implementation details.
 
-### D31. Render Progress as borderless doughnut and bar charts
+### D32. Render Progress as borderless doughnut and bar charts
 - **When:** day 4, interface
 - **Choice:** Replace the text-only progress card and reschedule form on `/progress` with an overall progress bar, per-goal SVG doughnut chart, and lessons/steps bars in borderless cards.
 - **Why:** Makes goal completion immediately scannable at a glance.
