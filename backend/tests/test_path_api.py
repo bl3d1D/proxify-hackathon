@@ -260,3 +260,49 @@ def test_schedule_without_a_gap_is_not_found(client: TestClient) -> None:
         headers=_headers(str(profile["access_token"])),
     )
     assert response.status_code == 404
+
+
+def test_path_changes_preserve_completed_steps_and_auto_reschedule(client: TestClient) -> None:
+    profile = _create(client, "Mila Change")
+    headers = _headers(str(profile["access_token"]))
+    goal = _goal(client, profile, [{"skill_id": 57, "required_proficiency": "beginner"}])
+    assert client.post(f"/api/goals/{goal['id']}/gap-analysis", headers=headers).status_code == 201
+    path = client.post(f"/api/goals/{goal['id']}/learning-paths", headers=headers).json()
+    python_step, django_step = path["steps"]
+
+    done = client.post(f"/api/learning-steps/{python_step['id']}/complete", headers=headers)
+    assert done.status_code == 200
+
+    added = client.post(
+        f"/api/learning-paths/{path['id']}/steps",
+        headers=headers,
+        json={"skill_id": 13},
+    )
+    assert added.status_code == 201
+    added_steps = added.json()["steps"]
+    assert [s["title"] for s in added_steps] == ["Python", "Django", "Docker"]
+    assert added_steps[0]["status"] == "completed"
+
+    cannot_remove_done = client.delete(
+        f"/api/learning-paths/{path['id']}/steps/{python_step['id']}",
+        headers=headers,
+    )
+    assert cannot_remove_done.status_code == 409
+
+    removed = client.delete(
+        f"/api/learning-paths/{path['id']}/steps/{django_step['id']}",
+        headers=headers,
+    )
+    assert removed.status_code == 200
+    assert [s["title"] for s in removed.json()["steps"]] == ["Python", "Docker"]
+    assert removed.json()["steps"][0]["status"] == "completed"
+
+    updated_profile = client.patch(
+        f"/api/profiles/{profile['id']}",
+        headers=headers,
+        json={"display_name": "Mila Change", "weekly_minutes": 120},
+    )
+    assert updated_profile.status_code == 200
+    refreshed_path = client.get(f"/api/learning-paths/{path['id']}", headers=headers).json()
+    assert refreshed_path["weekly_minutes"] == 120
+    assert refreshed_path["steps"][0]["status"] == "completed"

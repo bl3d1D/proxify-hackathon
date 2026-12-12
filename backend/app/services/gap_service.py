@@ -55,6 +55,7 @@ from app.schemas.goal import (
     UpskillSuggestionRead,
 )
 from app.schemas.profile import Proficiency
+from app.services.path_service import prune_skill_from_latest_path
 
 _TRANSFERABLE = {DIRECT, PARTIAL, RELATED}
 
@@ -148,6 +149,7 @@ class GapService:
                 item.included = False
                 analysis.document = stored.model_dump_json()
                 self._session.flush()
+                prune_skill_from_latest_path(self._session, goal.id, skill_id=skill_id)
                 return self._present(analysis, goal, profile)
         raise GapSkillNotListed()
 
@@ -169,6 +171,9 @@ class GapService:
                 item.included = False
                 analysis.document = stored.model_dump_json()
                 self._session.flush()
+                prune_skill_from_latest_path(
+                    self._session, goal.id, custom_name=item.custom_name or item.name
+                )
                 return self._present(analysis, goal, profile)
         raise GapSkillNotListed()
 

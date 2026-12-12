@@ -19,11 +19,44 @@
           <div class="card-head">
             <h2>{{ card.goal.title }}</h2>
             @if (card.path; as path) {
-              <span class="hint">{{ hoursLabel(path.weekly_minutes) }}/week</span>
+              <div class="head-meta">
+                <span class="hint">{{ hoursLabel(path.weekly_minutes) }}/week</span>
+                <button type="button" class="add-toggle" (click)="toggleAddSkill(path.id)">
+                  {{ addingPathId() === path.id ? 'Done' : '+ Add skill' }}
+                </button>
+              </div>
             }
           </div>
 
           @if (card.path; as path) {
+            @if (addingPathId() === path.id) {
+              <div class="add-skill-box">
+                <input
+                  type="text"
+                  maxlength="200"
+                  [value]="addQuery()"
+                  (input)="addQuery.set($any($event.target).value)"
+                  placeholder="Search a skill to add to this path (e.g. Grafana, Redis)…"
+                />
+                @if (addChoices(path).length > 0) {
+                  <ul class="add-choices">
+                    @for (choice of addChoices(path); track choice.skillId ?? choice.name) {
+                      <li>
+                        <span>{{ choice.skillId === null ? 'Add “' + choice.name + '”' : choice.name }}</span>
+                        <button
+                          type="button"
+                          class="add-pick"
+                          [disabled]="busy()"
+                          (click)="addSkillToPath(card.goal.id, path.id, choice)"
+                        >
+                          Add
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
             <div class="table-wrap">
               <table class="path-table">
                 <thead>
@@ -63,27 +96,41 @@
                         </span>
                       </td>
                       <td class="col-actions">
-                        @if (canOpen(path, step)) {
-                          <app-button
-                            [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
-                            (click)="openLessons(step.id)"
-                          >
-                            @switch (step.status) {
-                              @case ('completed') {
-                                <app-icon name="again" size="sm" />
+                        <div class="row-actions">
+                          @if (canOpen(path, step)) {
+                            <app-button
+                              [variant]="step.status === 'completed' ? 'ghost' : 'primary'"
+                              (click)="openLessons(step.id)"
+                            >
+                              @switch (step.status) {
+                                @case ('completed') {
+                                  <app-icon name="again" size="sm" />
+                                }
+                                @case ('in_progress') {
+                                  <app-icon name="arrow-right" size="sm" />
+                                }
+                                @default {
+                                  <app-icon name="play" size="sm" />
+                                }
                               }
-                              @case ('in_progress') {
-                                <app-icon name="arrow-right" size="sm" />
-                              }
-                              @default {
-                                <app-icon name="play" size="sm" />
-                              }
-                            }
-                            {{ lessonLabel(step.status) }}
-                          </app-button>
-                        } @else {
-                          <span class="locked-label">Locked</span>
-                        }
+                              {{ lessonLabel(step.status) }}
+                            </app-button>
+                          } @else {
+                            <span class="locked-label">Locked</span>
+                          }
+                          @if (step.status !== 'completed' && path.steps.length > 1) {
+                            <button
+                              type="button"
+                              class="remove-step"
+                              [disabled]="busy()"
+                              [attr.aria-label]="'Remove ' + step.title + ' from path'"
+                              title="Remove from path"
+                              (click)="removeSkillFromPath(card.goal.id, path.id, step.id)"
+                            >
+                              ×
+                            </button>
+                          }
+                        </div>
                       </td>
                     </tr>
                   }

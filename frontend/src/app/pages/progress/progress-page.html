@@ -74,6 +74,18 @@
                 </div>
               </div>
             </div>
+            <div class="progress-footer">
+              @if (progress.next_step; as next) {
+                <a class="up-next" [routerLink]="['/learn', next.id]">
+                  Up next: {{ next.title }} →
+                </a>
+              } @else {
+                <span class="up-next done">Goal completed</span>
+              }
+              @if (progress.events.length > 0) {
+                <p class="last-event">{{ progress.events[0].note }}</p>
+              }
+            </div>
           } @else {
             <p class="hint">This goal has no schedule yet.</p>
             <a routerLink="/path">Schedule it on Path.</a>

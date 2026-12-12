@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class StepRead(BaseModel):
@@ -97,6 +97,21 @@ class Reschedule(BaseModel):
     weekly_minutes: int = Field(ge=30, le=2400)
     as_of: date
     missed_days: int = Field(ge=0, le=60)
+
+
+class PathStepAdd(BaseModel):
+    skill_id: int | None = None
+    custom_name: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def one_identity(self) -> "PathStepAdd":
+        custom = self.custom_name.strip() if self.custom_name is not None else None
+        if custom == "":
+            custom = None
+        if (self.skill_id is not None) == (custom is not None):
+            raise ValueError("Provide either a catalog skill or a custom name.")
+        self.custom_name = custom
+        return self
 
 
 class CoachRequest(BaseModel):

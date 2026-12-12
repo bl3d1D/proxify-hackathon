@@ -18,6 +18,7 @@ from app.schemas.path import (
     LessonResult,
     LessonsRead,
     PathRead,
+    PathStepAdd,
     ProgressRead,
     Reschedule,
     StepRead,
@@ -128,3 +129,23 @@ def reschedule_path(
     user: UserDep,
 ) -> PathRead:
     return service.reschedule(path_id, user.id, body)
+
+
+@router.post("/learning-paths/{path_id}/steps", response_model=PathRead, status_code=201)
+def add_path_step(
+    path_id: int,
+    body: PathStepAdd,
+    service: ServiceDep,
+    user: UserDep,
+) -> PathRead:
+    return service.add_step(path_id, user.id, body)
+
+
+@router.delete("/learning-paths/{path_id}/steps/{step_id}", response_model=PathRead)
+def remove_path_step(
+    path_id: int,
+    step_id: int,
+    service: ServiceDep,
+    user: UserDep,
+) -> PathRead:
+    return service.remove_step(path_id, step_id, user.id)

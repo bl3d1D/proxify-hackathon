@@ -29,6 +29,7 @@ from app.schemas.profile import (
     ProfileUpdate,
     RadarAxisRead,
 )
+from app.services.path_service import reschedule_active_paths_for_profile
 
 
 class ProfileService:
@@ -42,10 +43,13 @@ class ProfileService:
 
     def update(self, profile_id: int, user_id: int, data: ProfileUpdate) -> ProfileRead:
         profile = self._require(profile_id, user_id)
+        hours_changed = profile.weekly_minutes != data.weekly_minutes
         profile.display_name = data.display_name
         profile.weekly_minutes = data.weekly_minutes
         profile.updated_at = datetime.now(UTC)
         self._session.flush()
+        if hours_changed:
+            reschedule_active_paths_for_profile(self._session, profile.id, data.weekly_minutes)
         return self._read(profile)
 
     def add_skill(

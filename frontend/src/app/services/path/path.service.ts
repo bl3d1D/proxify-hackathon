@@ -87,6 +87,24 @@ export class PathService {
     );
   }
 
+  addStep(
+    pathId: number,
+    body: { skill_id?: number | null; custom_name?: string | null },
+  ): Observable<LearningPath> {
+    return this.http.post<LearningPath>(
+      `/api/learning-paths/${pathId}/steps`,
+      body,
+      this.options(),
+    );
+  }
+
+  removeStep(pathId: number, stepId: number): Observable<LearningPath> {
+    return this.http.delete<LearningPath>(
+      `/api/learning-paths/${pathId}/steps/${stepId}`,
+      this.options(),
+    );
+  }
+
   private options(): { headers?: { Authorization: string } } {
     const token = this.auth.token();
     if (!token) {

@@ -168,6 +168,32 @@ app-notice,
   background: var(--color-line);
 }
 
+.progress-footer {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 22%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.up-next {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.up-next.done {
+  color: var(--color-pine-press);
+}
+
+.last-event {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
 .name {
   font-weight: 600;
 }

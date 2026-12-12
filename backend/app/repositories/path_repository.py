@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.path import (
@@ -62,6 +62,21 @@ class PathRepository:
         self._session.add(
             StepPrerequisite(step_id=step_id, prerequisite_step_id=prerequisite_step_id)
         )
+        self._session.flush()
+
+    def delete_step_edges(self, step_id: int) -> None:
+        statement = delete(StepPrerequisite).where(
+            or_(
+                StepPrerequisite.step_id == step_id,
+                StepPrerequisite.prerequisite_step_id == step_id,
+            )
+        )
+        self._session.execute(statement)
+        self._session.flush()
+
+    def delete_step(self, step: LearningStep) -> None:
+        self.delete_step_edges(step.id)
+        self._session.delete(step)
         self._session.flush()
 
     def add_event(self, event: ProgressEvent) -> ProgressEvent:

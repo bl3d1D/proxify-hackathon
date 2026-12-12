@@ -48,6 +48,94 @@ app-notice,
   font-size: 1.35rem;
 }
 
+.head-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.add-toggle {
+  border: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+}
+
+.add-toggle:hover {
+  background: var(--color-soft);
+}
+
+.add-skill-box {
+  margin-bottom: 0.9rem;
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--color-paper);
+}
+
+.add-skill-box input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+
+.add-choices {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.add-choices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.4rem;
+  background: var(--color-card);
+}
+
+.add-pick {
+  border: none;
+  background: var(--color-pine);
+  color: #ffffff;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.remove-step {
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+}
+
+.remove-step:hover:not(:disabled) {
+  color: var(--color-danger);
+}
+
 .table-wrap {
   width: 100%;
   overflow-x: auto;

@@ -2,22 +2,23 @@
 
 A learning-path assistant for developers who should not have to start from zero. This repository is a Proxify hackathon entry.
 
-**Stack:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, SQLite, pytest.  
-**Interface:** Angular, TypeScript, and Tailwind. The interface calls the API. It does not decide which skills count.
+**Stack:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, SQLite, pytest.  
+**Interface:** Angular, TypeScript, and Tailwind. The interface calls the API. All skill matching, scheduling, radar scoring, and agent logic live in Python.
 
 The skill catalog is the unchanged `skills.json` from the hackathon starter. The original brief is in `docs/starter-README.md`.
 
-## What works in this slice
+## What the app does
 
-You create an account with an email and a password. The first page is the goal, in two steps: the stack you use now, then the stack you want to learn and any skills you might want. One search adds a catalog skill or creates a name the catalog does not list. Save closes the steps and adds a new goal. Each goal keeps the stack it started from and the line to learn after it. The goals sit side by side. A step says what to learn first, such as going through Python before Django, instead of naming a parent. You can remove a skill from a goal's line. The order uses only parent links in the catalog. Path turns that line into a schedule from the weekly hours in Settings. A parent skill comes before the skill that needs it, and a sibling does not block the other. Startup stores ten lessons for every catalog skill, from the basics to a beginner level, and a path reads those rows. A name the catalog does not list is stored the same way the first time a step needs it. Start opens that skill's ten lessons. Each lesson ends with two or three questions. Every answer has to be right before the lesson counts. Progress shows the percentage of lessons learned toward that goal. Changing the hours, or recording missed days, moves only the steps that are left and updates Settings. Another goal keeps its own dates. Sign in later and the same goals come back. The first screen puts the logo and a short description beside the account form, and a narrow window shows only the form. After sign-in, the sidebar stays the full height of the window and the page beside it scrolls. Settings can change the name, the email, and the password. The API stores a password hash and checks a JWT on every profile request. One account cannot open another account's profile. The data stays in a local SQLite file.
+- **Accounts & Profile Strength:** Sign up or sign in with email and password (hashed passwords + JWT auth, isolated per account). Add or remove your current skills independently as searchable tags with proficiency levels. Settings displays a 6-domain **Profile Strength Radar Chart** (Frontend, Backend, DevOps, Data & AI, Mobile, QA & Testing) alongside your name, weekly study hours, and sign-in controls.
+- **Role-Derived Goals & Gap Analysis:** Create a goal by role or title (for example, *"Become a DevOps Engineer"* automatically derives `Docker`, `Kubernetes`, `GitHub Actions`, `Terraform`, `Linux`, and `AWS`) or pick specific skills and upskill targets. Gap analysis uses only `parent_id` links from `skills.json`.
+- **Auto-Created Paths, Lessons & Notes:** Saving a goal automatically schedules a learning path based on your weekly hours. The **Path** page shows each goal as a compact table (`To learn`, `Average time needed`, `Notes`, `Progress`, `Actions`) merged with your study notes (with strict `http`/`https` domain validation). Opening a skill starts 10 technology-specific lessons (printing, data types, loops, pitfalls, testing, and practice) with in-lesson note-taking. Completing a course automatically adds or upgrades that skill on your profile.
+- **Progress Check & Live Path Changes:** The **Progress** page renders borderless overall and per-goal doughnut/bar charts, shows what comes **Up next**, and reflects path changes live. Adding or removing uncompleted steps on `/path`—or changing weekly hours in Settings—updates remaining steps automatically while preserving all completed lessons.
 
 ## Agent feature and fallback
 
-When a goal is scheduled into a learning path, the Python `AgentService` enriches each ordered step with tailored learning objectives and a practical exercise bridged from the developer's starting stack. A catalog-aware Critic verifies the model's JSON output to ensure every skill and `parent_id` dependency order is preserved with zero hallucinated skills. On the lesson screen, **Ask the coach** answers questions grounded in the current skill and starting stack.
-
-- **Open-source local default (zero key):** With no `LLM_API_KEY` set, the backend defaults to a local Ollama OpenAI-compatible server at `http://127.0.0.1:11434/v1` (`qwen2.5:7b`).
-- **Bring your own LLM via `.env`:** Set `LLM_API_KEY` (and optionally `LLM_BASE_URL` and `LLM_MODEL`) in `backend/.env` to connect OpenAI, OpenRouter, Groq, Together, Gemini OpenAI-compat, or any other OpenAI-compatible endpoint.
-- **Deterministic fallback:** If the model is turned off, unreachable, times out, returns invalid JSON, or fails the Critic check, the API falls back cleanly (`ai_status: "fallback"`) with deterministic objectives, exercises, and study hints. Both Path and Lesson screens include a **Test fallback** action to demonstrate failure handling on screen.
+- **Path enrichment & catalog critic:** When scheduling a path, `AgentService` enriches ordered steps with tailored objectives and hands-on exercises and verifies output against the catalog (`parent_id` order, zero hallucinated skills).
+- **Floating Career Coach:** Accessible across all signed-in pages via a persistent floating drawer backed by SQLite history (`career_messages`), full user context, DuckDuckGo web search (`WebSearchClient`), and an output quality guard (`_eval_career_reply`) verified by `backend/tests/test_agent_evals.py`.
+- **Zero-lock-in local default & silent fallback:** With no `LLM_API_KEY` set, the backend defaults to local Ollama (`http://127.0.0.1:11434/v1`, `qwen2.5:7b`), or connects to any OpenAI-compatible provider configured in `backend/.env`. If the model is disabled, unreachable, times out, or fails validation, the backend falls back deterministically so the app always succeeds.
 
 ## Run it locally
 
@@ -35,7 +36,7 @@ pip install -e ".[dev]"
 uvicorn app.main:app --host 127.0.0.1 --port 8011
 ```
 
-The API applies Alembic migrations and loads `skills.json` when it starts. The database file is `backend/data/metamorphosis.db`.
+The API applies Alembic migrations and seeds `skills.json` + 10 lessons per catalog skill on startup. The database file is `backend/data/metamorphosis.db`.
 
 Interface, on port 4317:
 
@@ -45,7 +46,7 @@ npm install
 npm start
 ```
 
-Open `http://127.0.0.1:4317`. The dev server listens on every interface so a forwarded port can reach it, and it proxies `/api` to the Python process.
+Open `http://127.0.0.1:4317`. The dev server proxies `/api` to the Python process.
 
 ## Tests
 

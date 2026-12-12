@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import (
     GapAnalysisNotFound,
     GoalNotFound,
+    GoalSkillInvalid,
     LessonInvalid,
     LessonLocked,
     PathEmpty,
@@ -22,6 +23,7 @@ from app.core.exceptions import (
     PrerequisiteOpen,
     StepClosed,
     StepNotFound,
+    UnknownCatalogSkill,
 )
 from app.domain.gap import rewrite_reason
 from app.domain.lessons import LESSON_COUNT, Lesson, build_lessons
@@ -54,6 +56,7 @@ from app.schemas.path import (
     LessonResult,
     LessonsRead,
     PathRead,
+    PathStepAdd,
     ProgressRead,
     QuestionRead,
     Reschedule,
@@ -383,6 +386,87 @@ class PathService:
         self._event(target, target.status, target.status, note)
         self._session.flush()
         return self._read(path)
+
+    def add_step(self, path_id: int, user_id: int, body: PathStepAdd) -> PathRead:
+        path = self._owned_path(path_id, user_id)
+        if body.skill_id is not None:
+            if body.skill_id not in self._catalog.by_id:
+                raise UnknownCatalogSkill(body.skill_id)
+            title = self._catalog.require(body.skill_id).name
+            if any(step.skill_id == body.skill_id for step in path.steps):
+                raise GoalSkillInvalid(f"{title} is already on this path.")
+            custom_name = None
+        else:
+            title = (body.custom_name or "").strip()
+            if any(step.title.casefold() == title.casefold() for step in path.steps):
+                raise GoalSkillInvalid(f"{title} is already on this path.")
+            custom_name = title
+
+        est_minutes = estimate_minutes("added", "beginner", None)
+        next_pos = max((step.position for step in path.steps), default=0) + 1
+        new_step = LearningStep(
+            path_id=path.id,
+            skill_id=body.skill_id,
+            custom_name=custom_name,
+            title=title,
+            description=f"Build working fluency in {title}.",
+            objectives="[]",
+            exercise="",
+            estimated_minutes=est_minutes,
+            priority=next_pos,
+            completion_criteria=f"Mark this done when you can use {title} confidently.",
+            reason=f"Added {title} to this learning path.",
+            transfer="added",
+            status=NOT_STARTED,
+            position=next_pos,
+            scheduled_start=path.anchor_date,
+            completed_at=None,
+        )
+        path.steps.append(new_step)
+        self._session.flush()
+        self._repack_remaining(path)
+        self._event(new_step, NOT_STARTED, NOT_STARTED, f"Added {title} to this path.")
+        self._session.flush()
+        return self._read(path)
+
+    def remove_step(self, path_id: int, step_id: int, user_id: int) -> PathRead:
+        path = self._owned_path(path_id, user_id)
+        target = next((step for step in path.steps if step.id == step_id), None)
+        if target is None:
+            raise StepNotFound()
+        if target.status == COMPLETED:
+            raise StepClosed("Completed steps cannot be removed from the path.")
+        if len(path.steps) <= 1:
+            raise PathEmpty("A learning path must keep at least one step.")
+
+        removed_title = target.title
+        path.steps.remove(target)
+        self._paths.delete_step(target)
+        for index, step in enumerate(sorted(path.steps, key=lambda item: item.position)):
+            step.position = index + 1
+        self._repack_remaining(path)
+        anchor_step = next((s for s in path.steps if s.status != COMPLETED), path.steps[-1])
+        self._event(
+            anchor_step,
+            anchor_step.status,
+            anchor_step.status,
+            f"Removed {removed_title} from this path.",
+        )
+        self._session.flush()
+        return self._read(path)
+
+    def _repack_remaining(self, path: LearningPath) -> None:
+        ordered = sorted(path.steps, key=lambda s: s.position)
+        remaining = [step for step in ordered if step.status != COMPLETED]
+        if remaining:
+            dates = pack(
+                [step.estimated_minutes for step in remaining],
+                path.weekly_minutes,
+                path.anchor_date,
+            )
+            for step, day in zip(remaining, dates, strict=True):
+                step.scheduled_start = day
+        path.total_estimated_minutes = sum(step.estimated_minutes for step in path.steps)
 
     def _open_for_lessons(self, step_id: int, user_id: int) -> LearningStep:
         step = self._owned_step(step_id, user_id)
@@ -761,3 +845,95 @@ def _reschedule_note(weekly_minutes: int, missed_days: int) -> str:
         f"Weekly time is now {amount} {unit}. {missed_days} missed {days} "
         "moved the remaining steps."
     )
+
+
+def reschedule_active_paths_for_profile(
+    session: Session,
+    profile_id: int,
+    weekly_minutes: int,
+) -> None:
+    """Reschedule remaining steps on every active path when weekly hours change."""
+    goals = GoalRepository(session).list_for_profile(profile_id)
+    paths = PathRepository(session)
+    today = datetime.now(UTC).date()
+    note = _reschedule_note(weekly_minutes, 0)
+    for goal in goals:
+        path = paths.latest(goal.id)
+        if path is None or not path.steps:
+            continue
+        remaining = [step for step in path.steps if step.status != COMPLETED]
+        if remaining:
+            dates = pack([step.estimated_minutes for step in remaining], weekly_minutes, today)
+            for step, day in zip(remaining, dates, strict=True):
+                step.scheduled_start = day
+        path.weekly_minutes = weekly_minutes
+        path.anchor_date = today
+        target = remaining[0] if remaining else path.steps[-1]
+        paths.add_event(
+            ProgressEvent(
+                step_id=target.id,
+                from_status=target.status,
+                to_status=target.status,
+                note=note,
+                created_at=datetime.now(UTC),
+            )
+        )
+    session.flush()
+
+
+def prune_skill_from_latest_path(
+    session: Session,
+    goal_id: int,
+    *,
+    skill_id: int | None = None,
+    custom_name: str | None = None,
+) -> None:
+    """Drop an uncompleted step from a goal's latest learning path when removed from its gap."""
+    paths = PathRepository(session)
+    path = paths.latest(goal_id)
+    if path is None or len(path.steps) <= 1:
+        return
+    target = None
+    for step in path.steps:
+        if step.status == COMPLETED:
+            continue
+        if skill_id is not None and step.skill_id == skill_id:
+            target = step
+            break
+        if (
+            skill_id is None
+            and custom_name is not None
+            and step.skill_id is None
+            and (step.custom_name or step.title).strip().casefold()
+            == custom_name.strip().casefold()
+        ):
+            target = step
+            break
+    if target is None:
+        return
+    removed_title = target.title
+    path.steps.remove(target)
+    paths.delete_step(target)
+    for index, step in enumerate(sorted(path.steps, key=lambda item: item.position)):
+        step.position = index + 1
+    remaining = [step for step in path.steps if step.status != COMPLETED]
+    if remaining:
+        dates = pack(
+            [step.estimated_minutes for step in remaining],
+            path.weekly_minutes,
+            path.anchor_date,
+        )
+        for step, day in zip(remaining, dates, strict=True):
+            step.scheduled_start = day
+    path.total_estimated_minutes = sum(step.estimated_minutes for step in path.steps)
+    anchor_step = remaining[0] if remaining else path.steps[-1]
+    paths.add_event(
+        ProgressEvent(
+            step_id=anchor_step.id,
+            from_status=anchor_step.status,
+            to_status=anchor_step.status,
+            note=f"Removed {removed_title} from this path.",
+            created_at=datetime.now(UTC),
+        )
+    )
+    session.flush()
